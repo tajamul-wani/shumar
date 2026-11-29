@@ -49,15 +49,24 @@ describe('adding a food from its pack', () => {
       brand: 'Test brand',
       basis: '100g',
       servingGrams: null,
+      servingUnit: 'g',
       label: {
         kcal: 300,
         protein: 20,
         carbs: 2,
         fat: 24,
+        fiberG: null,
         sodiumMg: 20,
         calciumMg: null,
         magnesiumMg: null,
         vitaminDMcg: null,
+        ironMg: null,
+        potassiumMg: null,
+        zincMg: null,
+        vitaminB12Mcg: null,
+        vitaminCMg: null,
+        vitaminAMcg: null,
+        folateMcg: null,
       },
     })
   }, 20_000)
@@ -83,16 +92,17 @@ describe('adding a food from its pack', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save food' }))
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        label: {
+        label: expect.objectContaining({
           kcal: 300,
           protein: 20,
           carbs: 2,
           fat: 24,
+          fiberG: null,
           sodiumMg: null,
           calciumMg: null,
           magnesiumMg: null,
           vitaminDMcg: null,
-        },
+        }),
       }),
     )
   })
@@ -103,7 +113,7 @@ describe('adding a food from its pack', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save food' }))
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        label: {
+        label: expect.objectContaining({
           kcal: 300,
           protein: 20,
           carbs: 2,
@@ -112,7 +122,7 @@ describe('adding a food from its pack', () => {
           calciumMg: 60,
           magnesiumMg: null,
           vitaminDMcg: 1.5,
-        },
+        }),
       }),
     )
     onSave.mockClear()

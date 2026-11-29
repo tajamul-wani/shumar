@@ -76,7 +76,7 @@ export function MealMicronutrientsDialog({
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
             <h4 id={titleId} className="m-0 text-title font-semibold text-koshur-silk">
-              {name} vitamins & minerals
+              {name} micronutrients
             </h4>
             <p id={descId} className="m-0 text-caption text-koshur-muted">
               Total micronutrients consumed from {count} {count === 1 ? 'food' : 'foods'} in this meal.

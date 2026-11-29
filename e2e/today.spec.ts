@@ -78,8 +78,8 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(page.getByText('1 day logged')).toBeVisible()
 
       // Open and verify vitamins and minerals dialog
-      await breakfast.getByRole('button', { name: 'Vitamins & minerals' }).click()
-      const dialog = page.getByRole('dialog', { name: 'Breakfast vitamins & minerals' })
+      await breakfast.getByRole('button', { name: 'Micronutrients' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Breakfast micronutrients' })
       await expect(dialog).toBeVisible()
       await expect(dialog.getByText('Total micronutrients consumed from 2 foods in this meal.')).toBeVisible()
       const dialogBlocking = await accessibilityViolations(page)

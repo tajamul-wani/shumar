@@ -28,7 +28,7 @@ describe('MealMicronutrientsDialog', () => {
       />,
     )
 
-    expect(screen.getByRole('heading', { name: 'Breakfast vitamins & minerals' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Breakfast micronutrients' })).toBeInTheDocument()
     expect(screen.getByText('Total micronutrients consumed from 2 foods in this meal.')).toBeInTheDocument()
     expect(screen.getByText('120.4 mg')).toBeInTheDocument()
     expect(screen.getByText('2.5 mg')).toBeInTheDocument()

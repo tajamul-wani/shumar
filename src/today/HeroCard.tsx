@@ -1,7 +1,10 @@
 import { Moon, Sun, TriangleAlert } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
+import { MicronutrientAccordion } from '../components/MicronutrientAccordion.tsx'
 import { formatNumber } from '../lib/foodDisplay.ts'
-import { roundForDisplay, type Nutrients } from '../lib/nutrition.ts'
+import { evaluateMicronutrients, fiberTarget } from '../lib/micronutrients.ts'
+import { NO_MINERALS, roundForDisplay, type Minerals, type Nutrients } from '../lib/nutrition.ts'
+import type { Profile } from '../lib/targets.ts'
 import {
   SODIUM_LIMIT_MG,
   reviewTitle,
@@ -39,6 +42,8 @@ function calorieLine(ring: RingState): string | null {
 interface HeroCardProps {
   now: Date
   totals: Nutrients
+  minerals?: Minerals
+  profile?: Profile | null
   /** The daily calorie target, once the person has one. */
   target?: number | null
   macroTargets?: MacroTargets | null
@@ -52,12 +57,14 @@ interface HeroCardProps {
 
 /**
  * The day at a glance, from the Today redesign: a large ring that fills as the day loads, the
- * review as a headline beside it, then protein, carbs and fat against their targets and the sodium
- * so far. On phones the ring sits above the text.
+ * review as a headline beside it, then protein, carbs and fat against their targets, dietary
+ * fiber (part of carbs), and an expandable micronutrients panel. On phones the ring sits above.
  */
 export function HeroCard({
   now,
   totals,
+  minerals = NO_MINERALS,
+  profile = null,
   target = null,
   macroTargets = null,
   reviewing,
@@ -73,6 +80,9 @@ export function HeroCard({
   const Icon = evening ? Moon : Sun
   const line = reviewing ? calorieLine(state) : null
   const sodium = Math.round(totals.sodiumMg)
+  const fiberEaten = shown.fiberG ?? 0
+  const fiberGoal = fiberTarget(target)
+  const micros = evaluateMicronutrients(totals, minerals, profile)
   return (
     <section
       aria-label="Calories and macros"
@@ -135,7 +145,7 @@ export function HeroCard({
             </div>
           )
         )}
-        <div className="grid w-full grid-cols-3 gap-3 border-t border-koshur-border pt-5 sm:gap-4 lg:border-t-0 lg:pt-0">
+        <div className="grid w-full grid-cols-2 gap-x-4 gap-y-4 border-t border-koshur-border pt-5 sm:gap-x-6 lg:border-t-0 lg:pt-0">
           {MACROS.map(({ key, label, bar }) => {
             const goal = macroTargets?.[key]
             const isOver = Boolean(goal && shown[key] > goal)
@@ -171,6 +181,31 @@ export function HeroCard({
               </p>
             )
           })}
+          <p className="m-0 flex min-w-0 flex-col gap-1.5">
+            <span className="text-caption text-koshur-muted">Fiber</span>
+            <span className="flex flex-col text-body font-semibold text-koshur-silk sm:flex-row sm:items-baseline sm:gap-1">
+              {macroTargets ? (
+                <>
+                  <span>{formatNumber(fiberEaten)}</span>
+                  <span className="macro-target text-caption font-normal text-koshur-muted sm:text-body">
+                    {formatNumber(fiberGoal)} g
+                  </span>
+                </>
+              ) : (
+                <span>{formatNumber(fiberEaten)} g</span>
+              )}
+            </span>
+            {macroTargets ? (
+              <span aria-hidden="true" className="block h-1.5 rounded-full bg-koshur-border">
+                <span
+                  className="block h-1.5 rounded-full bg-koshur-muted"
+                  style={{ width: `${Math.min(100, (fiberEaten / fiberGoal) * 100)}%` }}
+                />
+              </span>
+            ) : (
+              <span aria-hidden="true" className="block h-1.5 w-6 rounded-full bg-koshur-muted" />
+            )}
+          </p>
         </div>
         {!alert && (
           <p className="m-0 text-body-sm text-koshur-muted text-center lg:text-left">
@@ -178,6 +213,7 @@ export function HeroCard({
             {formatNumber(SODIUM_LIMIT_MG)}
           </p>
         )}
+        <MicronutrientAccordion items={micros} columns={2} />
       </div>
     </section>
   )

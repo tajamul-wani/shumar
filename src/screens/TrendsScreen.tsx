@@ -4,10 +4,12 @@ import { Link } from 'wouter'
 import { useAuth } from '../auth/context.ts'
 import { Alert } from '../components/Alert.tsx'
 import { Button } from '../components/Button.tsx'
+import { MicronutrientAccordion } from '../components/MicronutrientAccordion.tsx'
 import { formatDayHeading, parseDateKey } from '../lib/dates.ts'
 import { toProfile } from '../lib/firstRun.ts'
 import { formatNumber } from '../lib/foodDisplay.ts'
-import { dailyTargets } from '../lib/targets.ts'
+import { evaluateMicronutrients, fiberTarget } from '../lib/micronutrients.ts'
+import { dailyTargets, type Profile } from '../lib/targets.ts'
 import {
   describeRange,
   fetchDailyTotals,
@@ -151,7 +153,21 @@ function Counts({ summary }: { summary: RangeSummary }) {
   )
 }
 
-function Macros({ summary }: { summary: RangeSummary }) {
+function Macros({
+  summary,
+  targetKcal,
+  profile,
+}: {
+  summary: RangeSummary
+  targetKcal: number | null
+  profile: Profile | null
+}) {
+  const fiberGoal = fiberTarget(targetKcal)
+  const micros =
+    summary.logged > 0
+      ? evaluateMicronutrients({ sodiumMg: summary.averageSodiumMg ?? 0 }, summary.averageMinerals, profile)
+      : []
+
   return (
     <section aria-labelledby="trends-macros" className={CARD}>
       <h2 id="trends-macros" className="m-0 text-body font-semibold">
@@ -185,6 +201,30 @@ function Macros({ summary }: { summary: RangeSummary }) {
               </span>
             </div>
           ))}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex justify-between gap-3 text-body-sm">
+              <span className="text-koshur-muted">Fiber</span>
+              <span>
+                <span className="font-semibold">
+                  {summary.averageFiberG === null
+                    ? 'Not listed'
+                    : formatNumber(Math.round(summary.averageFiberG * 10) / 10)}
+                </span>
+                {summary.averageFiberG !== null && (
+                  <span className="text-koshur-muted"> / {formatNumber(fiberGoal)} g</span>
+                )}
+              </span>
+            </div>
+            {summary.averageFiberG !== null && (
+              <span aria-hidden="true" className="block h-1.5 rounded-full bg-koshur-border">
+                <span
+                  className="block h-1.5 rounded-full bg-koshur-muted"
+                  style={{ width: `${Math.min(100, (summary.averageFiberG / fiberGoal) * 100)}%` }}
+                />
+              </span>
+            )}
+          </div>
+          {micros.length > 0 && <MicronutrientAccordion items={micros} columns={1} />}
         </>
       )}
     </section>
@@ -330,7 +370,7 @@ export function TrendsScreen() {
             <Counts summary={summary} />
           </section>
           <div className="flex flex-col gap-6">
-            <Macros summary={summary} />
+            <Macros summary={summary} targetKcal={targets?.kcal ?? null} profile={profile} />
             <section aria-labelledby="trends-note" className={`${CARD} gap-2`}>
               <h2 id="trends-note" className="m-0 text-body font-semibold">
                 {note.title}

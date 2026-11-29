@@ -13,6 +13,7 @@ import {
   type LabelBasis,
   type MyFoodDraft,
   type MyFoodInput,
+  type ServingUnit,
 } from '../lib/myFoods.ts'
 import { useSheetFill } from './fill.ts'
 
@@ -27,25 +28,41 @@ const ORDER: DraftProblem[] = [
   'protein',
   'carbs',
   'fat',
+  'fiberG',
   'sodiumMg',
   'calciumMg',
   'magnesiumMg',
   'vitaminDMcg',
+  'ironMg',
+  'potassiumMg',
+  'zincMg',
+  'vitaminB12Mcg',
+  'vitaminCMg',
+  'vitaminAMcg',
+  'folateMcg',
   'macros',
 ]
 
 /** Optional: the pack may not list them. */
 const OPTIONAL = [
-  { key: 'sodiumMg', label: 'Sodium', suffix: 'mg' },
-  { key: 'calciumMg', label: 'Calcium', suffix: 'mg' },
-  { key: 'magnesiumMg', label: 'Magnesium', suffix: 'mg' },
-  { key: 'vitaminDMcg', label: 'Vitamin D', suffix: 'mcg' },
+  { nutrient: 'sodiumMg', label: 'Sodium', suffix: 'mg' },
+  { nutrient: 'calciumMg', label: 'Calcium', suffix: 'mg' },
+  { nutrient: 'magnesiumMg', label: 'Magnesium', suffix: 'mg' },
+  { nutrient: 'vitaminDMcg', label: 'Vitamin D', suffix: 'mcg' },
+  { nutrient: 'ironMg', label: 'Iron', suffix: 'mg' },
+  { nutrient: 'potassiumMg', label: 'Potassium', suffix: 'mg' },
+  { nutrient: 'zincMg', label: 'Zinc', suffix: 'mg' },
+  { nutrient: 'vitaminB12Mcg', label: 'Vitamin B12', suffix: 'mcg' },
+  { nutrient: 'vitaminCMg', label: 'Vitamin C', suffix: 'mg' },
+  { nutrient: 'vitaminAMcg', label: 'Vitamin A', suffix: 'mcg' },
+  { nutrient: 'folateMcg', label: 'Folate', suffix: 'mcg' },
 ] as const
 
 const MACROS = [
-  { key: 'protein', label: 'Protein', dot: 'bg-macro-protein' },
-  { key: 'carbs', label: 'Carbs', dot: 'bg-macro-carb' },
-  { key: 'fat', label: 'Fat', dot: 'bg-macro-fat' },
+  { nutrient: 'protein', label: 'Protein', dot: 'bg-macro-protein', optional: false },
+  { nutrient: 'carbs', label: 'Carbs', dot: 'bg-macro-carb', optional: false },
+  { nutrient: 'fat', label: 'Fat', dot: 'bg-macro-fat', optional: false },
+  { nutrient: 'fiberG', label: 'Fiber', dot: 'bg-koshur-muted', optional: true },
 ] as const
 
 interface FieldProps {
@@ -142,13 +159,22 @@ export function MyFoodForm({
   >
   const mismatch = unsure && caloriesMismatch(unsure)
 
-  function change(field: Exclude<keyof MyFoodDraft, 'basis'>, value: string) {
+  function change(field: Exclude<keyof MyFoodDraft, 'basis' | 'servingUnit'>, value: string) {
     setDraft((current) => ({ ...current, [field]: value }))
     setUnsure(null)
   }
 
   function chooseBasis(basis: LabelBasis) {
-    setDraft((current) => ({ ...current, basis }))
+    setDraft((current) => ({
+      ...current,
+      basis,
+      servingUnit: basis === '100ml' ? 'ml' : basis === '100g' ? 'g' : current.servingUnit,
+    }))
+    setUnsure(null)
+  }
+
+  function chooseServingUnit(servingUnit: ServingUnit) {
+    setDraft((current) => ({ ...current, servingUnit }))
     setUnsure(null)
   }
 
@@ -210,7 +236,10 @@ export function MyFoodForm({
         <legend className="p-0 pb-2 text-body-sm text-koshur-muted">The label gives its values</legend>
         <div className="flex flex-wrap gap-2">
           <Chip pressed={draft.basis === '100g'} onClick={() => chooseBasis('100g')}>
-            Per 100 g / ml
+            Per 100 g
+          </Chip>
+          <Chip pressed={draft.basis === '100ml'} onClick={() => chooseBasis('100ml')}>
+            Per 100 ml
           </Chip>
           <Chip pressed={draft.basis === 'serving'} onClick={() => chooseBasis('serving')}>
             Per serving
@@ -219,17 +248,28 @@ export function MyFoodForm({
       </fieldset>
 
       {draft.basis === 'serving' && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="p-0 pb-2 text-body-sm text-koshur-muted">Serving unit</legend>
+            <div className="flex flex-wrap gap-2">
+              <Chip pressed={draft.servingUnit === 'g'} onClick={() => chooseServingUnit('g')}>
+                Grams (g)
+              </Chip>
+              <Chip pressed={draft.servingUnit === 'ml'} onClick={() => chooseServingUnit('ml')}>
+                Millilitres (ml)
+              </Chip>
+            </div>
+          </fieldset>
           <Field
             id={ids.servingGrams}
             label="One serving is"
             value={draft.servingGrams}
             onChange={(value) => change('servingGrams', value)}
             problem={problems.servingGrams}
-            suffix="g or ml"
+            suffix={draft.servingUnit}
           />
           <p className="m-0 text-caption text-koshur-muted">
-            Shumār works the values out per 100 g or 100 ml and keeps your serving as a unit.
+            Shumār works the values out per 100 {draft.servingUnit} and keeps your serving as a unit.
           </p>
         </div>
       )}
@@ -246,14 +286,15 @@ export function MyFoodForm({
         <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
           {MACROS.map((macro) => (
             <Field
-              key={macro.key}
-              id={ids[macro.key]}
+              key={macro.nutrient}
+              id={ids[macro.nutrient]}
               label={macro.label}
-              value={draft[macro.key]}
-              onChange={(value) => change(macro.key, value)}
-              problem={problems[macro.key]}
+              value={draft[macro.nutrient]}
+              onChange={(value) => change(macro.nutrient, value)}
+              problem={problems[macro.nutrient]}
               suffix="g"
               dot={macro.dot}
+              placeholder={macro.optional ? 'Optional' : undefined}
             />
           ))}
         </div>
@@ -265,12 +306,12 @@ export function MyFoodForm({
         <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
           {OPTIONAL.map((item) => (
             <Field
-              key={item.key}
-              id={ids[item.key]}
+              key={item.nutrient}
+              id={ids[item.nutrient]}
               label={item.label}
-              value={draft[item.key]}
-              onChange={(value) => change(item.key, value)}
-              problem={problems[item.key]}
+              value={draft[item.nutrient]}
+              onChange={(value) => change(item.nutrient, value)}
+              problem={problems[item.nutrient]}
               suffix={item.suffix}
               placeholder="Optional"
             />

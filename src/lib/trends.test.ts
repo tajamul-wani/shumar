@@ -87,7 +87,28 @@ describe('reading the totals', () => {
         null,
       ]),
     ).toEqual([
-      { date: '2026-10-20', kcal: 1000, protein: 60, carbs: 110, fat: 30, sodiumMg: 1300, foods: 2 },
+      {
+        date: '2026-10-20',
+        kcal: 1000,
+        protein: 60,
+        carbs: 110,
+        fat: 30,
+        sodiumMg: 1300,
+        fiberG: null,
+        minerals: {
+          calciumMg: null,
+          magnesiumMg: null,
+          vitaminDMcg: null,
+          ironMg: null,
+          potassiumMg: null,
+          zincMg: null,
+          vitaminB12Mcg: null,
+          vitaminCMg: null,
+          vitaminAMcg: null,
+          folateMcg: null,
+        },
+        foods: 2,
+      },
     ])
     expect(parseDailyTotals(null)).toEqual([])
   })
