@@ -26,9 +26,11 @@ Three bars show **Protein**, **Carbs** and **Fat**, each as grams eaten against 
 | Terracotta | Fat                           |
 | Red        | Over your target, or an alert |
 
-## Watch your sodium
+## Watch your fiber, sodium and micronutrients
 
-Under the bars, you see "Sodium so far N mg of 2,000". If you go over 2,000 mg, the line turns into a warning that names the food that added most, for example "Sodium is high, mostly from" and the food.
+Under the macro bars, you see **Fiber** with its own progress bar against your daily goal, and "Sodium so far N mg of 2,000". If sodium goes over 2,000 mg, the line turns into a warning that names the food that added most, for example "Sodium is high, mostly from" and the food.
+
+Tap **See micronutrients** to open the full list of vitamins and minerals for your day (sodium, potassium, calcium, magnesium, iron, zinc, vitamin C, vitamin D, vitamin A, vitamin B12 and folate). Any micronutrient that goes over the safe daily upper limit for your profile turns red with a short warning underneath.
 
 ## Read your review
 
@@ -38,7 +40,7 @@ With a target and something logged, you see a short review. Its title changes wi
 
 Under **Meals**, each meal has a card. It shows the meal name, the time of the first food, the calories, how much of the day it is, and its protein, carbs, fat and fiber. The biggest meal of the day has a **Biggest meal** tag.
 
-Tap **Vitamins & minerals** on a meal card to see the meal's total micronutrients: calcium, iron, potassium, magnesium, zinc, vitamin A, vitamin B12, vitamin C, vitamin D and folate.
+Tap **Micronutrients** on a meal card to see the meal's total micronutrients: calcium, iron, potassium, magnesium, zinc, vitamin A, vitamin B12, vitamin C, vitamin D and folate.
 
 Tap **Add to breakfast** (or the meal's name) on a card to add a food straight to that meal.
 

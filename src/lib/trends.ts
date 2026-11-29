@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, localDateKey, parseDateKey } from './dates.ts'
 import { LogError } from './logs.ts'
+import { NO_MINERALS, type Minerals } from './nutrition.ts'
 import type { MacroKey } from './today.ts'
 
 /**
@@ -18,6 +19,8 @@ export interface DayTotal {
   carbs: number
   fat: number
   sodiumMg: number
+  fiberG?: number | null
+  minerals?: Minerals
   /** How many foods were logged that day. */
   foods: number
 }
@@ -72,6 +75,12 @@ function number(value: unknown): number {
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : 0
 }
 
+function optionalNumber(value: unknown): number | null {
+  if (value === null || value === undefined) return null
+  const n = typeof value === 'string' ? Number(value) : value
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null
+}
+
 /** Checks the rows the database returns. A row with no date is left out. */
 export function parseDailyTotals(rows: unknown): DayTotal[] {
   if (!Array.isArray(rows)) return []
@@ -85,6 +94,19 @@ export function parseDailyTotals(rows: unknown): DayTotal[] {
       carbs: number(row.carbs),
       fat: number(row.fat),
       sodiumMg: number(row.sodium_mg),
+      fiberG: optionalNumber(row.fiber_g),
+      minerals: {
+        calciumMg: optionalNumber(row.calcium_mg),
+        magnesiumMg: optionalNumber(row.magnesium_mg),
+        vitaminDMcg: optionalNumber(row.vitamin_d_mcg),
+        ironMg: optionalNumber(row.iron_mg),
+        potassiumMg: optionalNumber(row.potassium_mg),
+        zincMg: optionalNumber(row.zinc_mg),
+        vitaminB12Mcg: optionalNumber(row.vitamin_b12_mcg),
+        vitaminCMg: optionalNumber(row.vitamin_c_mg),
+        vitaminAMcg: optionalNumber(row.vitamin_a_mcg),
+        folateMcg: optionalNumber(row.folate_mcg),
+      },
       foods: Math.round(number(row.foods)),
     })
   }
@@ -127,6 +149,12 @@ export interface RangeSummary {
   over: number
   /** Calories per logged day, or null with nothing logged. */
   averageKcal: number | null
+  /** Dietary fiber per logged day (null if no food listed fiber or nothing logged). */
+  averageFiberG: number | null
+  /** Sodium per logged day (null when nothing logged). */
+  averageSodiumMg: number | null
+  /** Micronutrients averaged over days that listed them. */
+  averageMinerals: Minerals
   /** Each macro's average per logged day against its target, or an empty list without a target. */
   macros: MacroAverage[]
 }
@@ -157,7 +185,26 @@ export function summarizeRange(
     })
   }
   const logged = totals.filter((t) => t.date >= range.start && t.date <= range.end && t.date <= todayKey)
-  const sum = (key: 'kcal' | 'protein' | 'carbs' | 'fat') => logged.reduce((s, t) => s + t[key], 0)
+  const sum = (key: 'kcal' | 'protein' | 'carbs' | 'fat' | 'sodiumMg') =>
+    logged.reduce((s, t) => s + t[key], 0)
+  const avgOptional = (pick: (t: DayTotal) => number | null | undefined) => {
+    const present = logged.map(pick).filter((v): v is number => v !== null && v !== undefined)
+    return present.length > 0 ? present.reduce((s, v) => s + v, 0) / present.length : null
+  }
+  const averageMinerals: Minerals = logged.length
+    ? {
+        calciumMg: avgOptional((t) => t.minerals?.calciumMg),
+        magnesiumMg: avgOptional((t) => t.minerals?.magnesiumMg),
+        vitaminDMcg: avgOptional((t) => t.minerals?.vitaminDMcg),
+        ironMg: avgOptional((t) => t.minerals?.ironMg),
+        potassiumMg: avgOptional((t) => t.minerals?.potassiumMg),
+        zincMg: avgOptional((t) => t.minerals?.zincMg),
+        vitaminB12Mcg: avgOptional((t) => t.minerals?.vitaminB12Mcg),
+        vitaminCMg: avgOptional((t) => t.minerals?.vitaminCMg),
+        vitaminAMcg: avgOptional((t) => t.minerals?.vitaminAMcg),
+        folateMcg: avgOptional((t) => t.minerals?.folateMcg),
+      }
+    : NO_MINERALS
   const macros: MacroAverage[] =
     targets && logged.length
       ? (['protein', 'carbs', 'fat'] as const).map((key) => ({
@@ -172,6 +219,9 @@ export function summarizeRange(
     logged: logged.length,
     over: days.filter((day) => day.over).length,
     averageKcal: logged.length ? sum('kcal') / logged.length : null,
+    averageFiberG: avgOptional((t) => t.fiberG),
+    averageSodiumMg: logged.length ? sum('sodiumMg') / logged.length : null,
+    averageMinerals,
     macros,
   }
 }

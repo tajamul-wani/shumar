@@ -34,9 +34,9 @@ If a food isn't in the results, add it from its label. Only you can see the food
 
 1. Under the search box, tap **Add your own food**. If you already searched for it, its name fills in for you.
 2. Enter the **Name**, and the **Brand** if the pack has one.
-3. Choose **Per 100 g / ml** or **Per serving**, as the label shows. For a serving, enter what **One serving is** in grams or ml.
-4. Enter **Calories**, **Protein**, **Carbs** and **Fat** from the label.
-5. If the label lists them, add **Sodium**, **Calcium**, **Magnesium** and **Vitamin D**. They are optional, so leave out any the pack does not list.
+3. Choose **Per 100 g**, **Per 100 ml** or **Per serving**, as the label shows. For a serving, pick **Grams (g)** or **Millilitres (ml)** and enter what **One serving is**.
+4. Enter **Calories**, **Protein**, **Carbs** and **Fat** from the label, plus **Fiber** if the pack lists it.
+5. If the label lists them, add optional micronutrients: **Sodium**, **Calcium**, **Magnesium**, **Vitamin D**, **Iron**, **Potassium**, **Zinc**, **Vitamin B12**, **Vitamin C**, **Vitamin A** and **Folate**. Leave out any the pack does not list.
 6. Tap **Save food**.
 
 Your food now shows first when you search for it, tagged **Yours**. Open it to tap **Edit** or **Remove**. Foods you already logged stay on your days.

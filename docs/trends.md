@@ -18,7 +18,7 @@ Each bar is one day. A line marks your target, and a bar turns red on a day you 
 
 ## Read the protein, carbs and fat averages
 
-Under **Protein, carbs and fat**, you see the average for each against its target, such as "75 / 128 g". It counts only the days you logged.
+Under **Protein, carbs and fat**, you see the average for each against its target, such as "75 / 128 g", along with **Fiber**. It counts only the days you logged. Tap **See micronutrients** to check your daily average for each vitamin and mineral against your target and safe upper limit.
 
 ## Open a day
 

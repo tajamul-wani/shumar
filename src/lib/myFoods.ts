@@ -18,18 +18,23 @@ const MAX_SERVING_GRAMS = 5000
 /** The name of the unit a food with a serving size gets, as search_foods names it. */
 export const SERVING_UNIT = '1 serving'
 
-/** What the label's values are for: 100 g, or one serving. */
-export type LabelBasis = '100g' | 'serving'
+/** What the label's values are for: 100 g, 100 ml, or one serving. */
+export type LabelBasis = '100g' | '100ml' | 'serving'
+
+/** Whether a serving size is measured in grams or millilitres. */
+export type ServingUnit = 'g' | 'ml'
 
 /**
- * What a label prints. Calories, protein, carbs and fat are always there; sodium, calcium,
- * magnesium and vitamin D are optional, and null when the pack lists none (never a zero).
+ * What a label prints. Calories, protein, carbs and fat are always there; fiber and micronutrients
+ * are optional, and null when the pack lists none (never a zero).
  */
 export interface LabelValues {
   kcal: number
   protein: number
   carbs: number
   fat: number
+  /** In g. */
+  fiberG?: number | null
   /** In mg. */
   sodiumMg: number | null
   /** In mg. */
@@ -38,6 +43,20 @@ export interface LabelValues {
   magnesiumMg: number | null
   /** In micrograms. */
   vitaminDMcg: number | null
+  /** In mg. */
+  ironMg?: number | null
+  /** In mg. */
+  potassiumMg?: number | null
+  /** In mg. */
+  zincMg?: number | null
+  /** In micrograms. */
+  vitaminB12Mcg?: number | null
+  /** In mg. */
+  vitaminCMg?: number | null
+  /** In micrograms. */
+  vitaminAMcg?: number | null
+  /** In micrograms. */
+  folateMcg?: number | null
 }
 
 /** A food as its label gives it. */
@@ -45,9 +64,11 @@ export interface MyFoodInput {
   name: string
   brand: string | null
   basis: LabelBasis
-  /** Grams in one serving, when the label's values are per serving. */
+  /** Grams or ml in one serving, when the label's values are per serving. */
   servingGrams: number | null
-  /** As the label prints them, for 100 g or for one serving. */
+  /** Unit for servingGrams ('g' or 'ml'). */
+  servingUnit?: ServingUnit
+  /** As the label prints them, for 100 g, 100 ml, or one serving. */
   label: LabelValues
 }
 
@@ -61,18 +82,27 @@ export interface MyFoodDraft {
   brand: string
   basis: LabelBasis
   servingGrams: string
+  servingUnit: ServingUnit
   kcal: string
   protein: string
   carbs: string
   fat: string
+  fiberG: string
   sodiumMg: string
   calciumMg: string
   magnesiumMg: string
   vitaminDMcg: string
+  ironMg: string
+  potassiumMg: string
+  zincMg: string
+  vitaminB12Mcg: string
+  vitaminCMg: string
+  vitaminAMcg: string
+  folateMcg: string
 }
 
 /** Where a problem in the form shows: beside a field, or under the protein, carbs and fat together. */
-export type DraftProblem = Exclude<keyof MyFoodDraft, 'basis'> | 'macros'
+export type DraftProblem = Exclude<keyof MyFoodDraft, 'basis' | 'servingUnit'> | 'macros'
 
 export type DraftCheck =
   { food: MyFoodInput; problems: null } | { food: null; problems: Partial<Record<DraftProblem, string>> }
@@ -82,14 +112,23 @@ export const EMPTY_DRAFT: MyFoodDraft = {
   brand: '',
   basis: '100g',
   servingGrams: '',
+  servingUnit: 'g',
   kcal: '',
   protein: '',
   carbs: '',
   fat: '',
+  fiberG: '',
   sodiumMg: '',
   calciumMg: '',
   magnesiumMg: '',
   vitaminDMcg: '',
+  ironMg: '',
+  potassiumMg: '',
+  zincMg: '',
+  vitaminB12Mcg: '',
+  vitaminCMg: '',
+  vitaminAMcg: '',
+  folateMcg: '',
 }
 
 /** Always on a label. */
@@ -105,10 +144,18 @@ const VALUE_FIELDS = [
  * database holds to it, and the unit to check when a value looks too big.
  */
 const OPTIONAL_FIELDS = [
+  { field: 'fiberG', word: 'fiber', unit: 'g', max: 100 },
   { field: 'sodiumMg', word: 'sodium', unit: 'mg', max: 40000 },
   { field: 'calciumMg', word: 'calcium', unit: 'mg', max: 10000 },
   { field: 'magnesiumMg', word: 'magnesium', unit: 'mg', max: 5000 },
   { field: 'vitaminDMcg', word: 'vitamin D', unit: 'mcg', max: 5000 },
+  { field: 'ironMg', word: 'iron', unit: 'mg', max: 1000 },
+  { field: 'potassiumMg', word: 'potassium', unit: 'mg', max: 50000 },
+  { field: 'zincMg', word: 'zinc', unit: 'mg', max: 1000 },
+  { field: 'vitaminB12Mcg', word: 'vitamin B12', unit: 'mcg', max: 5000 },
+  { field: 'vitaminCMg', word: 'vitamin C', unit: 'mg', max: 5000 },
+  { field: 'vitaminAMcg', word: 'vitamin A', unit: 'mcg', max: 30000 },
+  { field: 'folateMcg', word: 'folate', unit: 'mcg', max: 10000 },
 ] as const
 
 /** One line, single spaces, no spaces around it: how names and brands are kept. */
@@ -128,14 +175,23 @@ export function toDraft(food: MyFoodInput): MyFoodDraft {
     brand: food.brand ?? '',
     basis: food.basis,
     servingGrams: draftNumber(food.servingGrams),
+    servingUnit: food.servingUnit ?? 'g',
     kcal: draftNumber(food.label.kcal),
     protein: draftNumber(food.label.protein),
     carbs: draftNumber(food.label.carbs),
     fat: draftNumber(food.label.fat),
+    fiberG: draftNumber(food.label.fiberG ?? null),
     sodiumMg: draftNumber(food.label.sodiumMg),
     calciumMg: draftNumber(food.label.calciumMg),
     magnesiumMg: draftNumber(food.label.magnesiumMg),
     vitaminDMcg: draftNumber(food.label.vitaminDMcg),
+    ironMg: draftNumber(food.label.ironMg ?? null),
+    potassiumMg: draftNumber(food.label.potassiumMg ?? null),
+    zincMg: draftNumber(food.label.zincMg ?? null),
+    vitaminB12Mcg: draftNumber(food.label.vitaminB12Mcg ?? null),
+    vitaminCMg: draftNumber(food.label.vitaminCMg ?? null),
+    vitaminAMcg: draftNumber(food.label.vitaminAMcg ?? null),
+    folateMcg: draftNumber(food.label.folateMcg ?? null),
   }
 }
 
@@ -147,24 +203,33 @@ function basisGrams(food: Pick<MyFoodInput, 'basis' | 'servingGrams'>): number {
 /** The label's values worked out per 100 g, at full precision. Sodium the pack did not list counts as 0. */
 export function per100g(food: MyFoodInput): Nutrients {
   const scale = 100 / basisGrams(food)
-  const { kcal, protein, carbs, fat, sodiumMg } = food.label
+  const { kcal, protein, carbs, fat, fiberG, sodiumMg } = food.label
   return {
     kcal: kcal * scale,
     protein: protein * scale,
     carbs: carbs * scale,
     fat: fat * scale,
     sodiumMg: (sodiumMg ?? 0) * scale,
+    ...(fiberG !== null && fiberG !== undefined ? { fiberG: fiberG * scale } : {}),
   }
 }
 
-/** Calcium, magnesium and vitamin D per 100 g, null where the pack lists none. */
+/** Essential vitamins and minerals per 100 g, null where the pack lists none. */
 export function mineralsPer100g(food: MyFoodInput): Minerals {
   const scale = 100 / basisGrams(food)
-  const per100 = (value: number | null) => (value === null ? null : value * scale)
+  const per100 = (value: number | null | undefined) =>
+    value === null || value === undefined ? null : value * scale
   return {
     calciumMg: per100(food.label.calciumMg),
     magnesiumMg: per100(food.label.magnesiumMg),
     vitaminDMcg: per100(food.label.vitaminDMcg),
+    ironMg: per100(food.label.ironMg),
+    potassiumMg: per100(food.label.potassiumMg),
+    zincMg: per100(food.label.zincMg),
+    vitaminB12Mcg: per100(food.label.vitaminB12Mcg),
+    vitaminCMg: per100(food.label.vitaminCMg),
+    vitaminAMcg: per100(food.label.vitaminAMcg),
+    folateMcg: per100(food.label.folateMcg),
   }
 }
 
@@ -231,8 +296,17 @@ export function readDraft(draft: MyFoodDraft): DraftCheck {
   }
 
   if (Object.keys(problems).length > 0) return { food: null, problems }
+  const servingUnit: ServingUnit =
+    draft.basis === '100ml' ? 'ml' : draft.basis === 'serving' ? draft.servingUnit : 'g'
   return {
-    food: { name, brand: brand || null, basis: draft.basis, servingGrams, label: label as LabelValues },
+    food: {
+      name,
+      brand: brand || null,
+      basis: draft.basis,
+      servingGrams,
+      servingUnit,
+      label: label as LabelValues,
+    },
     problems: null,
   }
 }
@@ -256,7 +330,13 @@ export function displayName(food: Pick<MyFoodInput, 'name' | 'brand'>): string {
 
 /** The food in the shape search gives every food, so it is chosen and added like any other. */
 export function toFoodResult(food: MyFood): FoodResult {
-  const units: FoodUnit[] = [{ name: 'g', grams: 1 }]
+  const isLiquid = food.basis === '100ml' || food.servingUnit === 'ml'
+  const units: FoodUnit[] = isLiquid
+    ? [
+        { name: 'ml', grams: 1 },
+        { name: 'g', grams: 1 },
+      ]
+    : [{ name: 'g', grams: 1 }]
   if (food.servingGrams) units.push({ name: SERVING_UNIT, grams: food.servingGrams })
   return {
     source: 'mine',
@@ -277,23 +357,43 @@ export function parseMyFood(value: unknown): MyFood | null {
   const id = textUpTo(row.id, 64)
   const name = textUpTo(row.name, MAX_MY_FOOD_NAME)
   const brand = row.brand == null ? null : textUpTo(row.brand, MAX_BRAND)
-  const basis = row.label_basis === '100g' || row.label_basis === 'serving' ? row.label_basis : null
+  const basis =
+    row.label_basis === '100g' || row.label_basis === '100ml' || row.label_basis === 'serving'
+      ? row.label_basis
+      : null
+  const servingUnit: ServingUnit = row.serving_unit === 'ml' || basis === '100ml' ? 'ml' : 'g'
   const servingGrams = row.serving_grams == null ? null : numberIn(row.serving_grams, Number.MIN_VALUE, 5000)
   const kcal = numberIn(row.kcal, 0, 1e6)
   const protein = numberIn(row.protein, 0, 1e5)
   const carbs = numberIn(row.carbs, 0, 1e5)
   const fat = numberIn(row.fat, 0, 1e5)
-  // The four optional values: null when the pack listed none, and a bad one rejects the row.
+  // Optional values: null when the pack listed none, and a bad one rejects the row.
   const optional = (raw: unknown) => (raw == null ? null : numberIn(raw, 0, 1e7))
+  const fiberG = optional(row.fiber_g)
   const sodiumMg = optional(row.sodium_mg)
   const calciumMg = optional(row.calcium_mg)
   const magnesiumMg = optional(row.magnesium_mg)
   const vitaminDMcg = optional(row.vitamin_d_mcg)
+  const ironMg = optional(row.iron_mg)
+  const potassiumMg = optional(row.potassium_mg)
+  const zincMg = optional(row.zinc_mg)
+  const vitaminB12Mcg = optional(row.vitamin_b12_mcg)
+  const vitaminCMg = optional(row.vitamin_c_mg)
+  const vitaminAMcg = optional(row.vitamin_a_mcg)
+  const folateMcg = optional(row.folate_mcg)
   const badOptional = [
+    [row.fiber_g, fiberG],
     [row.sodium_mg, sodiumMg],
     [row.calcium_mg, calciumMg],
     [row.magnesium_mg, magnesiumMg],
     [row.vitamin_d_mcg, vitaminDMcg],
+    [row.iron_mg, ironMg],
+    [row.potassium_mg, potassiumMg],
+    [row.zinc_mg, zincMg],
+    [row.vitamin_b12_mcg, vitaminB12Mcg],
+    [row.vitamin_c_mg, vitaminCMg],
+    [row.vitamin_a_mcg, vitaminAMcg],
+    [row.folate_mcg, folateMcg],
   ].some(([raw, parsed]) => raw != null && parsed === null)
   if (
     !id ||
@@ -315,19 +415,38 @@ export function parseMyFood(value: unknown): MyFood | null {
     brand,
     basis,
     servingGrams,
-    label: { kcal, protein, carbs, fat, sodiumMg, calciumMg, magnesiumMg, vitaminDMcg },
+    servingUnit,
+    label: {
+      kcal,
+      protein,
+      carbs,
+      fat,
+      fiberG,
+      sodiumMg,
+      calciumMg,
+      magnesiumMg,
+      vitaminDMcg,
+      ironMg,
+      potassiumMg,
+      zincMg,
+      vitaminB12Mcg,
+      vitaminCMg,
+      vitaminAMcg,
+      folateMcg,
+    },
   }
 }
 
 type MyFoodsClient = Pick<SupabaseClient, 'from'>
 
 const COLUMNS =
-  'id, name, brand, label_basis, serving_grams, kcal, protein, carbs, fat, sodium_mg, calcium_mg, magnesium_mg, vitamin_d_mcg'
+  'id, name, brand, label_basis, serving_grams, serving_unit, kcal, protein, carbs, fat, fiber_g, sodium_mg, calcium_mg, magnesium_mg, vitamin_d_mcg, iron_mg, potassium_mg, zinc_mg, vitamin_b12_mcg, vitamin_c_mg, vitamin_a_mcg, folate_mcg'
 
 /** Stored to two decimal places, as the table's columns hold them. */
 const twoPlaces = (value: number) => Math.round(value * 100) / 100
 
-const optionalTwoPlaces = (value: number | null) => (value === null ? null : twoPlaces(value))
+const optionalTwoPlaces = (value: number | null | undefined) =>
+  value === null || value === undefined ? null : twoPlaces(value)
 
 function columns(food: MyFoodInput) {
   return {
@@ -335,14 +454,23 @@ function columns(food: MyFoodInput) {
     brand: food.brand,
     label_basis: food.basis,
     serving_grams: food.servingGrams === null ? null : twoPlaces(food.servingGrams),
+    serving_unit: food.basis === '100ml' ? 'ml' : (food.servingUnit ?? 'g'),
     kcal: twoPlaces(food.label.kcal),
     protein: twoPlaces(food.label.protein),
     carbs: twoPlaces(food.label.carbs),
     fat: twoPlaces(food.label.fat),
+    fiber_g: optionalTwoPlaces(food.label.fiberG),
     sodium_mg: optionalTwoPlaces(food.label.sodiumMg),
     calcium_mg: optionalTwoPlaces(food.label.calciumMg),
     magnesium_mg: optionalTwoPlaces(food.label.magnesiumMg),
     vitamin_d_mcg: optionalTwoPlaces(food.label.vitaminDMcg),
+    iron_mg: optionalTwoPlaces(food.label.ironMg),
+    potassium_mg: optionalTwoPlaces(food.label.potassiumMg),
+    zinc_mg: optionalTwoPlaces(food.label.zincMg),
+    vitamin_b12_mcg: optionalTwoPlaces(food.label.vitaminB12Mcg),
+    vitamin_c_mg: optionalTwoPlaces(food.label.vitaminCMg),
+    vitamin_a_mcg: optionalTwoPlaces(food.label.vitaminAMcg),
+    folate_mcg: optionalTwoPlaces(food.label.folateMcg),
   }
 }
 

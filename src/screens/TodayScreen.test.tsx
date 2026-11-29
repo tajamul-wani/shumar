@@ -437,15 +437,15 @@ describe('changing and removing foods', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
   })
 
-  it('opens the vitamins & minerals dialog for a meal', async () => {
+  it('opens the micronutrients dialog for a meal', async () => {
     renderToday()
     const meals = await openBreakfast()
     const breakfast = within(meals).getByRole('article', { name: 'Breakfast' })
-    await userEvent.click(within(breakfast).getByRole('button', { name: 'Vitamins & minerals' }))
-    const dialog = screen.getByRole('dialog', { name: 'Breakfast vitamins & minerals' })
+    await userEvent.click(within(breakfast).getByRole('button', { name: 'Micronutrients' }))
+    const dialog = screen.getByRole('dialog', { name: 'Breakfast micronutrients' })
     expect(dialog).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('dialog', { name: 'Breakfast vitamins & minerals' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Breakfast micronutrients' })).not.toBeInTheDocument()
   })
 
   it('opens a warning popup before deleting an entire meal, and cancels on request', async () => {

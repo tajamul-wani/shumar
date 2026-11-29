@@ -172,7 +172,7 @@ export function TodayScreen() {
   let day: ReactNode
   let mealList: ReactNode = null
   if (logs) {
-    const { totals, meals } = summarizeDay(logs)
+    const { totals, minerals, meals } = summarizeDay(logs)
     const alert = sodiumAlert(logs)
     const macroTargets = targets && { protein: targets.protein, carbs: targets.carbs, fat: targets.fat }
     // The review needs a target and something eaten, or a sodium alert.
@@ -202,6 +202,8 @@ export function TodayScreen() {
       <HeroCard
         now={today}
         totals={totals}
+        minerals={minerals}
+        profile={answered}
         target={targets?.kcal}
         macroTargets={macroTargets}
         reviewing={reviewing}

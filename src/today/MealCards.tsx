@@ -275,7 +275,7 @@ function MealCard({
             onClick={() => setViewingMicros(true)}
             className={`inline-flex min-h-11 items-center rounded-xl text-caption font-semibold text-deficit-ring transition-opacity hover:opacity-80 ${FOCUS_RING}`}
           >
-            Vitamins & minerals
+            Micronutrients
           </button>
         )}
       </div>
