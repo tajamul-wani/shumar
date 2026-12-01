@@ -13,5 +13,5 @@
     "no-console": ["warn", { "allow": ["warn", "error"] }],
     "import/no-unassigned-import": ["warn", { "allow": ["**/*.css", "@testing-library/jest-dom/vitest"] }]
   },
-  "ignorePatterns": ["dist", "coverage", "playwright-report", "test-results"]
+  "ignorePatterns": ["dist", "coverage", "playwright-report", "test-results", "public/ocr"]
 }

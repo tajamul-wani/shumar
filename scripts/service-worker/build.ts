@@ -45,7 +45,13 @@ function size(content: Uint8Array | string): number {
 export function keptFiles(files: readonly BuiltFile[]): BuiltFile[] {
   return files
     .filter(({ path, content }) => {
-      if (NEVER_KEPT.has(path) || path.endsWith('.map') || path.startsWith('/screens/')) return false
+      if (
+        NEVER_KEPT.has(path) ||
+        path.endsWith('.map') ||
+        path.startsWith('/screens/') ||
+        path.startsWith('/ocr/')
+      )
+        return false
       if (/\.woff2?$/.test(path)) return KEPT_FONT.test(path)
       if (/\.(png|jpe?g|webp|gif|ico|svg)$/.test(path)) return size(content) <= MAX_KEPT_IMAGE_BYTES
       return /\.(html|js|css|webmanifest)$/.test(path)
