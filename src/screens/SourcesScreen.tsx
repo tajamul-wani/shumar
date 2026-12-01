@@ -87,6 +87,36 @@ export function SourcesScreen() {
         </h2>
         <p className="m-0 text-body-sm text-koshur-muted">Copied from the nutrition label on the pack.</p>
       </section>
+
+      <section aria-labelledby="sources-workouts" className={CARD}>
+        <h2 id="sources-workouts" className="m-0 text-body font-semibold">
+          Workout recommendations
+        </h2>
+        <p className="m-0 text-body-sm text-koshur-muted">
+          Suggested weekly splits and cardio guidance are based on peer-reviewed sports science and global
+          physical activity guidelines, matched to your goal and age:
+        </p>
+        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-body-sm text-koshur-silk">
+          <li>
+            World Health Organization (2020), Guidelines on Physical Activity and Sedentary Behaviour (150 to
+            300 min/week moderate aerobic activity and 2+ days/week muscle strengthening; balance and strength
+            on 3+ days/week for adults 65+).
+          </li>
+          <li>
+            ACSM (2009), Progression Models in Resistance Training for Healthy Adults, Med Sci Sports Exerc
+            41(3):687-708 (8 to 12 reps, 2 to 4 sets, 48 hours between sessions per muscle group).
+          </li>
+          <li>
+            Schoenfeld et al. (2016, 2017), resistance training frequency (2x/week per muscle group) and
+            weekly set volume (10+ sets/week for hypertrophy).
+          </li>
+          <li>
+            Helms et al. (2014), Evidence-based recommendations for natural bodybuilding contest preparation,
+            J Int Soc Sports Nutr 11:20 (maintaining intensity across 3 full-body sessions to retain lean mass
+            during a calorie deficit).
+          </li>
+        </ul>
+      </section>
     </div>
   )
 }
