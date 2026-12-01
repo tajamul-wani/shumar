@@ -34,7 +34,7 @@ for (const theme of ['dark', 'light'] as const) {
     test('shows the navigation for this screen size', async ({ page }) => {
       await page.goto('/')
       await expect(mainNav(page)).toHaveCount(1)
-      await expect(mainNav(page).getByRole('link')).toHaveText(['Today', 'Trends', 'You'])
+      await expect(mainNav(page).getByRole('link')).toHaveText(['Today', 'Trends', 'Workouts', 'You'])
       await expect(mainNav(page).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
       if (hasSideNav(page)) {
         await expect(page.getByRole('button', { name: /^Theme: / })).toBeVisible()
@@ -110,10 +110,9 @@ test('the food sources page opens from the You screen and lists the USDA release
   await page.goto('/you')
   await page.getByRole('link', { name: 'Where food values come from' }).click()
   await expect(page).toHaveURL('/sources')
-  await expect(page.getByRole('listitem')).toHaveText([
-    'Foundation Foods, April 2026',
-    'SR Legacy, April 2018',
-  ])
+  await expect(
+    page.getByRole('region', { name: 'Ingredients and everyday foods' }).getByRole('listitem'),
+  ).toHaveText(['Foundation Foods, April 2026', 'SR Legacy, April 2018'])
 })
 
 test('the end of a long screen is never under the add button on a phone', async ({ page }) => {
