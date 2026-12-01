@@ -10,6 +10,7 @@ import { SourcesScreen } from './screens/SourcesScreen.tsx'
 import { TodayScreen } from './screens/TodayScreen.tsx'
 import { TrendsDayScreen } from './screens/TrendsDayScreen.tsx'
 import { TrendsScreen } from './screens/TrendsScreen.tsx'
+import { WorkoutsScreen } from './screens/WorkoutsScreen.tsx'
 import { YouScreen } from './screens/YouScreen.tsx'
 import { AppShell } from './shell/AppShell.tsx'
 import { EDIT_LOG_PATH, LOG_FOOD_PATH, TRENDS_DAY_PATH } from './shell/nav.ts'
@@ -25,6 +26,9 @@ export default function SignedInApp({ session }: { session: Session }) {
           </Route>
           <Route path="/trends">
             <TrendsScreen />
+          </Route>
+          <Route path="/workouts">
+            <WorkoutsScreen />
           </Route>
           <Route path={TRENDS_DAY_PATH}>
             {(params) => <TrendsDayScreen key={params.date} date={params.date} />}

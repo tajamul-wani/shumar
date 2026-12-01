@@ -189,7 +189,7 @@ describe('the app shell', () => {
         within(nav)
           .getAllByRole('link')
           .map((link) => link.textContent),
-      ).toEqual(['Today', 'Trends', 'You'])
+      ).toEqual(['Today', 'Trends', 'Workouts', 'You'])
       expect(within(nav).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     }
   })
