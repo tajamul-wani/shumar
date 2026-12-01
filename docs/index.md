@@ -19,4 +19,5 @@ Your food logs are private. Only you can see them.
 | [Log food](logging-food.md)              | Search, units, meals of your own, foods from a pack, saved meals, changing and removing |
 | [Read your dashboard](your-dashboard.md) | The calorie ring, protein, carbs and fat bars, the sodium line, your meals              |
 | [Read your trends](trends.md)            | Your week and your month                                                                |
+| [Plan your workouts](workouts.md)        | Science-backed workout suggestions, manual plans, and PDF or image import               |
 | [Questions and answers](faq.md)          | Short answers to common questions                                                       |

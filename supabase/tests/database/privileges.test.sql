@@ -3,7 +3,7 @@
 -- fails a test just like a missing one.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(28);
 
 -- Signed-out visitors (anon)
 select table_privs_are('public', 'kashmiri_foods', 'anon', array['SELECT'], 'visitors can only read the catalog');
@@ -18,6 +18,7 @@ select table_privs_are('public', 'search_picks', 'anon', array[]::text[], 'visit
 select table_privs_are('public', 'saved_meals', 'anon', array[]::text[], 'visitors have no access to saved meals');
 select table_privs_are('public', 'saved_meal_foods', 'anon', array[]::text[], 'visitors have no access to saved meal foods');
 select table_privs_are('public', 'my_foods', 'anon', array[]::text[], 'visitors have no access to anyone''s own foods');
+select table_privs_are('public', 'workout_exercises', 'anon', array[]::text[], 'visitors have no access to anyone''s workouts');
 
 -- Signed-in users (authenticated)
 select table_privs_are('public', 'kashmiri_foods', 'authenticated', array['SELECT'], 'signed-in users can only read the catalog');
@@ -42,6 +43,9 @@ select table_privs_are(
 select table_privs_are(
   'public', 'my_foods', 'authenticated', array['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
   'signed-in users can read, add, change and remove foods of their own (row-level security limits them to theirs), and cannot truncate');
+select table_privs_are(
+  'public', 'workout_exercises', 'authenticated', array['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+  'signed-in users can read, add, change and remove their own workout exercises (row-level security limits them to theirs), and cannot truncate');
 
 -- Supabase's rls_auto_enable() helper exists only on hosted projects. Where it exists,
 -- the app roles must not be able to call it through the API.

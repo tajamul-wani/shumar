@@ -8,3 +8,4 @@ package-lock.json
 .agents
 GEMINI.md
 blueprint
+public/ocr

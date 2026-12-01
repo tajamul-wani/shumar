@@ -48,6 +48,7 @@ It runs in the browser and installs on a phone like an app.
 | Database        | Supabase (PostgreSQL) with row-level security                |
 | Sign-in         | Supabase Auth with Google                                    |
 | Food data       | USDA FoodData Central (public domain), imported with Python  |
+| Workout import  | Mozilla pdfjs-dist, Tesseract.js (client-side, Apache-2.0)   |
 | Tests           | Vitest, React Testing Library, pgTAP, Playwright, axe-core   |
 | Lint and format | oxlint, Prettier                                             |
 | CI              | GitHub Actions                                               |
@@ -65,7 +66,7 @@ src/
   lib/          Logic kept apart from the screens: nutrition math, targets, food search, logging
   auth/, theme/, profile/
                 The session, the theme and the first-run answers, shared with every screen
-public/         The favicon, app icons, logo, share image and install sheet pictures
+public/         The favicon, app icons, logo, share image and install sheet pictures (plus self-hosted `ocr/` worker/core assets)
 scripts/        USDA importer, design-token check, security headers, search files, CI helpers
   backup/       Encrypted backup of the database, its restore, and the round-trip test
   service-worker/
@@ -159,20 +160,21 @@ Shumār is a single-page React app. The data lives in Supabase, and row-level se
 - **Offline:** the build writes `sw.js` from `scripts/service-worker/`. It keeps this version's page, scripts, styles, Latin fonts and icons, opens every screen from them without a connection, and never answers a request for another site, so Supabase and sign-in always go to the network and nothing personal is stored. `src/lib/serviceWorker.ts` registers it in the built app only, never on the dev server, and tells `src/components/UpdateNotice.tsx` when a new version is ready.
 - **Search:** only the home page, the privacy policy and the sources page belong in search results. `npm run build` fills the page's title, description and share links from `src/shell/site.ts` and `SITE_URL`, writes `robots.txt` and `sitemap.xml`, and sends a noindex header with every other screen (`scripts/seo.ts`).
 
-| Table              | Holds                                                                                  | Who can access it                             |
-| :----------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------- |
-| `kashmiri_foods`   | Our own food catalog, per 100 g, with a source for each food                           | Anyone can read; nobody can write via the API |
-| `food_units`       | Grams in one piece, cup or katori of a catalog food                                    | Anyone can read; nobody can write via the API |
-| `user_logs`        | One row per food logged, with the nutrients at that moment                             | Only the person who logged it                 |
-| `profiles`         | Each person's first-run answers                                                        | Only that person                              |
-| `saved_meals`      | A named group of foods a person adds in one tap                                        | Only that person                              |
-| `saved_meal_foods` | The foods in a saved meal, with the amount and nutrients they were saved with          | Only that person                              |
-| `my_foods`         | A person's own foods, as their pack labels give them, per 100 g, 100 ml or per serving | Only that person                              |
-| `usda_releases`    | Which USDA files are loaded, with each file's SHA-256                                  | Anyone can read                               |
-| `usda_foods`       | About 7,100 USDA foods, per 100 g                                                      | Signed-in people can read                     |
-| `usda_portions`    | USDA household portions in grams                                                       | Signed-in people can read                     |
-| `search_synonyms`  | Local food words mapped to USDA wording                                                | Signed-in people can read                     |
-| `search_picks`     | Everyday searches and the USDA foods they show first                                   | Signed-in people can read                     |
+| Table               | Holds                                                                                  | Who can access it                             |
+| :------------------ | :------------------------------------------------------------------------------------- | :-------------------------------------------- |
+| `kashmiri_foods`    | Our own food catalog, per 100 g, with a source for each food                           | Anyone can read; nobody can write via the API |
+| `food_units`        | Grams in one piece, cup or katori of a catalog food                                    | Anyone can read; nobody can write via the API |
+| `user_logs`         | One row per food logged, with the nutrients at that moment                             | Only the person who logged it                 |
+| `profiles`          | Each person's first-run answers                                                        | Only that person                              |
+| `saved_meals`       | A named group of foods a person adds in one tap                                        | Only that person                              |
+| `saved_meal_foods`  | The foods in a saved meal, with the amount and nutrients they were saved with          | Only that person                              |
+| `my_foods`          | A person's own foods, as their pack labels give them, per 100 g, 100 ml or per serving | Only that person                              |
+| `workout_exercises` | A person's own workout plan rows (day, exercise, sets, reps, notes)                    | Only that person                              |
+| `usda_releases`     | Which USDA files are loaded, with each file's SHA-256                                  | Anyone can read                               |
+| `usda_foods`        | About 7,100 USDA foods, per 100 g                                                      | Signed-in people can read                     |
+| `usda_portions`     | USDA household portions in grams                                                       | Signed-in people can read                     |
+| `search_synonyms`   | Local food words mapped to USDA wording                                                | Signed-in people can read                     |
+| `search_picks`      | Everyday searches and the USDA foods they show first                                   | Signed-in people can read                     |
 
 To import a new USDA release: update the file name and SHA-256 in `DATASETS` in `scripts/usda/import_usda.py`, run `python3 scripts/usda/import_usda.py supabase/migrations/<timestamp>_usda_foods_data.sql`, then update the expected counts in `supabase/tests/database/usda_data.test.sql`. The everyday picks name SR Legacy foods, and the same test checks each one is still loaded.
 
@@ -265,6 +267,14 @@ Shumār's food values and daily targets come from these sources. Thank you to th
 - IOM 2005. [Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids](https://doi.org/10.17226/10490).
 - World Health Organization. [Healthy diet](https://www.who.int/news-room/fact-sheets/detail/healthy-diet) fact sheet.
 - World Health Organization 2012. [Guideline: Sodium intake for adults and children](https://www.who.int/publications/i/item/9789241504836).
+
+**Workout recommendations**
+
+- Bull et al. 2020. [World Health Organization 2020 guidelines on physical activity and sedentary behaviour](https://doi.org/10.1136/bjsports-2020-102955). Br J Sports Med 54(24):1451-62.
+- ACSM 2009. [Progression models in resistance training for healthy adults](https://doi.org/10.1249/MSS.0b013e3181915670). Med Sci Sports Exerc 41(3):687-708.
+- Schoenfeld et al. 2016. [Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy](https://doi.org/10.1007/s40279-016-0543-8). Sports Med 46(11):1689-97.
+- Schoenfeld et al. 2017. [Dose-response relationship between weekly resistance training volume and increases in muscle mass](https://doi.org/10.1080/02640414.2016.1210197). J Sports Sci 35(11):1073-82.
+- Helms et al. 2014. [Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation](https://doi.org/10.1186/1550-2783-11-20). J Int Soc Sports Nutr 11:20.
 
 **Fonts and icons**
 

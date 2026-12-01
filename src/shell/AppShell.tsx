@@ -101,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t border-koshur-border bg-koshur-surface px-3 pt-2 pb-tab-bar lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-koshur-border bg-koshur-surface px-3 pt-2 pb-tab-bar lg:hidden"
       >
         {NAV_ITEMS.map((item) => (
           <TabLink key={item.href} item={item} />
