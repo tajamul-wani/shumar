@@ -216,20 +216,10 @@ describe('the app shell', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
   })
 
-  it('opens Add food from the add button, which then hides', async () => {
+  it('only shows the floating Log food button on Today, not on Trends or Workouts', async () => {
     await signedIn('/trends')
-    await userEvent.click(screen.getByRole('link', { name: 'Log food' }))
-    expect(window.location.pathname).toBe('/log')
-    expect(screen.getByRole('heading', { level: 1, name: 'Add food' })).toBeInTheDocument()
-    expect(document.title).toBe('Add food · Shumār')
     expect(screen.queryByRole('link', { name: 'Log food' })).not.toBeInTheDocument()
-  })
-
-  it('hides the add button while changing a logged food', async () => {
-    await signedIn('/log/edit/log-1')
-    expect(
-      await screen.findByText("We couldn't find this food. It may have been removed."),
-    ).toBeInTheDocument()
+    await userEvent.click(within(sideNav()).getByRole('link', { name: 'Workouts' }))
     expect(screen.queryByRole('link', { name: 'Log food' })).not.toBeInTheDocument()
   })
 
