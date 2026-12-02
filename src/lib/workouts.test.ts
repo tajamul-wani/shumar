@@ -3,10 +3,13 @@ import { parseWorkoutText } from './workoutImport.ts'
 import {
   EMPTY_WORKOUT_DRAFT,
   createWorkoutExercises,
+  fetchWorkoutExercise,
   fetchWorkoutExercises,
+  isSuggestionApplied,
   parseWorkoutExercise,
   readWorkoutDraft,
   removeWorkoutExercise,
+  removeWorkoutExercises,
   suggestWorkoutPlan,
   updateWorkoutExercise,
 } from './workouts.ts'
@@ -78,7 +81,7 @@ describe('readWorkoutDraft', () => {
   it('returns field-level problems for empty or invalid inputs', () => {
     const res = readWorkoutDraft({ ...EMPTY_WORKOUT_DRAFT, sets: '0' })
     expect(res.problems).toEqual({
-      dayLabel: 'Enter a day or session name, such as Day 1 or Monday.',
+      dayLabel: 'Enter a day, such as Monday or Wednesday.',
       exercise: 'Enter the exercise name.',
       sets: 'Enter a whole number of sets between 1 and 50.',
       reps: 'Enter the reps or time, such as 8-12 or 30 sec.',
@@ -153,7 +156,7 @@ describe('workout CRUD', () => {
         then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
           Promise.resolve(res).then(resolve, reject),
       }
-      for (const m of ['select', 'order', 'insert', 'update', 'delete', 'eq', 'maybeSingle']) {
+      for (const m of ['select', 'order', 'insert', 'update', 'delete', 'eq', 'in', 'maybeSingle']) {
         q[m] = () => q
       }
       return q
@@ -241,7 +244,7 @@ describe('workout suggestions and limits', () => {
       const q: Record<string, unknown> = {
         then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: null, error: err }).then(resolve),
       }
-      for (const m of ['select', 'order', 'insert', 'update', 'delete', 'eq', 'maybeSingle']) {
+      for (const m of ['select', 'order', 'insert', 'update', 'delete', 'eq', 'in', 'maybeSingle']) {
         q[m] = () => q
       }
       return { from: () => q } as unknown as Parameters<typeof fetchWorkoutExercises>[0]
@@ -249,6 +252,9 @@ describe('workout suggestions and limits', () => {
 
     await expect(fetchWorkoutExercises(makeErrClient({ message: 'fail' }))).rejects.toThrow(
       "We couldn't load your workout plan.",
+    )
+    await expect(fetchWorkoutExercise(makeErrClient({ message: 'fail' }), 'w1')).rejects.toThrow(
+      "We couldn't load this exercise.",
     )
     await expect(
       createWorkoutExercises(makeErrClient({ code: 'SH006', message: 'limit' }), [
@@ -267,6 +273,10 @@ describe('workout suggestions and limits', () => {
     ).rejects.toThrow("We couldn't save your changes.")
     await expect(removeWorkoutExercise(makeErrClient({ message: 'fail' }), 'w1')).rejects.toThrow(
       "We couldn't remove this exercise.",
+    )
+    await expect(removeWorkoutExercises(makeErrClient({ message: 'fail' }), [])).resolves.toBeUndefined()
+    await expect(removeWorkoutExercises(makeErrClient({ message: 'fail' }), ['w1'])).rejects.toThrow(
+      "We couldn't delete your workout plan.",
     )
   })
 })
@@ -295,5 +305,24 @@ describe('importWorkoutFile', () => {
     const bigImg = new File(['x'], 'big.png', { type: 'image/png' })
     Object.defineProperty(bigImg, 'size', { value: 11 * 1024 * 1024 })
     await expect(importWorkoutFile(bigImg)).rejects.toThrow('Keep the image under 10 MB.')
+  })
+})
+
+describe('isSuggestionApplied', () => {
+  it('returns true once the suggested exercises are in the plan and false when removed', () => {
+    const suggestion = suggestWorkoutPlan(loseProfile)
+    expect(isSuggestionApplied(suggestion, [])).toBe(false)
+
+    const saved = suggestion.exercises.map((ex, i) => ({
+      ...ex,
+      id: `w-${i}`,
+      position: i,
+    }))
+    expect(isSuggestionApplied(suggestion, saved)).toBe(true)
+
+    // Removing one exercise keeps it applied; removing almost all makes it false again.
+    expect(isSuggestionApplied(suggestion, saved.slice(1))).toBe(true)
+    expect(isSuggestionApplied(suggestion, saved.slice(0, 1))).toBe(false)
+    expect(isSuggestionApplied({ ...suggestion, exercises: [] }, saved)).toBe(false)
   })
 })

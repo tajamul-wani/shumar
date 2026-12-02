@@ -61,7 +61,7 @@ export function readWorkoutDraft(draft: WorkoutExerciseDraft): WorkoutDraftCheck
   const reps = oneLine(draft.reps)
   const notes = oneLine(draft.notes)
 
-  if (!dayLabel) problems.dayLabel = 'Enter a day or session name, such as Day 1 or Monday.'
+  if (!dayLabel) problems.dayLabel = 'Enter a day, such as Monday or Wednesday.'
   else if (dayLabel.length > MAX_DAY_LABEL)
     problems.dayLabel = `Keep the day name to ${MAX_DAY_LABEL} characters.`
 
@@ -124,32 +124,38 @@ export function suggestWorkoutPlan(profile: Profile | null): WorkoutSuggestion {
       citation: 'WHO 2020 Physical Activity Guidelines (older adults 65+) and ACSM 2009.',
       exercises: [
         {
-          dayLabel: 'Day 1',
+          dayLabel: 'Monday',
           exercise: 'Chair squats or goblet squats',
           sets: 3,
           reps: '8-12',
           notes: 'Controlled tempo',
         },
         {
-          dayLabel: 'Day 1',
+          dayLabel: 'Monday',
           exercise: 'Incline push-ups or chest press',
           sets: 3,
           reps: '8-12',
           notes: null,
         },
-        { dayLabel: 'Day 1', exercise: 'Seated cable or band rows', sets: 3, reps: '10-12', notes: null },
+        { dayLabel: 'Monday', exercise: 'Seated cable or band rows', sets: 3, reps: '10-12', notes: null },
         {
-          dayLabel: 'Day 2',
+          dayLabel: 'Wednesday',
           exercise: 'Single-leg balance hold',
           sets: 3,
           reps: '30 sec',
           notes: 'Each side',
         },
-        { dayLabel: 'Day 2', exercise: 'Romanian deadlifts (light)', sets: 3, reps: '10', notes: null },
-        { dayLabel: 'Day 2', exercise: 'Overhead dumbbell press', sets: 2, reps: '10-12', notes: null },
-        { dayLabel: 'Day 3', exercise: 'Step-ups', sets: 3, reps: '10 each', notes: null },
-        { dayLabel: 'Day 3', exercise: 'Lat pulldown or band pulldown', sets: 3, reps: '10-12', notes: null },
-        { dayLabel: 'Day 3', exercise: 'Farmer carries', sets: 3, reps: '30 sec', notes: 'Posture upright' },
+        { dayLabel: 'Wednesday', exercise: 'Romanian deadlifts (light)', sets: 3, reps: '10', notes: null },
+        { dayLabel: 'Wednesday', exercise: 'Overhead dumbbell press', sets: 2, reps: '10-12', notes: null },
+        { dayLabel: 'Friday', exercise: 'Step-ups', sets: 3, reps: '10 each', notes: null },
+        {
+          dayLabel: 'Friday',
+          exercise: 'Lat pulldown or band pulldown',
+          sets: 3,
+          reps: '10-12',
+          notes: null,
+        },
+        { dayLabel: 'Friday', exercise: 'Farmer carries', sets: 3, reps: '30 sec', notes: 'Posture upright' },
       ],
     }
   }
@@ -164,32 +170,32 @@ export function suggestWorkoutPlan(profile: Profile | null): WorkoutSuggestion {
       citation: 'Helms et al. 2014 (lean mass retention in deficit), Schoenfeld et al. 2016, WHO 2020.',
       exercises: [
         {
-          dayLabel: 'Day 1',
+          dayLabel: 'Monday',
           exercise: 'Barbell or goblet squats',
           sets: 3,
           reps: '6-10',
           notes: 'Leave 1-2 reps in reserve',
         },
         {
-          dayLabel: 'Day 1',
+          dayLabel: 'Monday',
           exercise: 'Dumbbell or barbell bench press',
           sets: 3,
           reps: '8-10',
           notes: null,
         },
-        { dayLabel: 'Day 1', exercise: 'Bent-over rows', sets: 3, reps: '8-12', notes: null },
-        { dayLabel: 'Day 2', exercise: 'Romanian deadlifts', sets: 3, reps: '8-10', notes: null },
-        { dayLabel: 'Day 2', exercise: 'Overhead press', sets: 3, reps: '8-10', notes: null },
-        { dayLabel: 'Day 2', exercise: 'Lat pulldowns or pull-ups', sets: 3, reps: '8-12', notes: null },
+        { dayLabel: 'Monday', exercise: 'Bent-over rows', sets: 3, reps: '8-12', notes: null },
+        { dayLabel: 'Wednesday', exercise: 'Romanian deadlifts', sets: 3, reps: '8-10', notes: null },
+        { dayLabel: 'Wednesday', exercise: 'Overhead press', sets: 3, reps: '8-10', notes: null },
+        { dayLabel: 'Wednesday', exercise: 'Lat pulldowns or pull-ups', sets: 3, reps: '8-12', notes: null },
         {
-          dayLabel: 'Day 3',
+          dayLabel: 'Friday',
           exercise: 'Walking lunges or split squats',
           sets: 3,
           reps: '10 each',
           notes: null,
         },
-        { dayLabel: 'Day 3', exercise: 'Incline dumbbell press', sets: 3, reps: '8-12', notes: null },
-        { dayLabel: 'Day 3', exercise: 'Plank', sets: 3, reps: '45 sec', notes: null },
+        { dayLabel: 'Friday', exercise: 'Incline dumbbell press', sets: 3, reps: '8-12', notes: null },
+        { dayLabel: 'Friday', exercise: 'Plank', sets: 3, reps: '45 sec', notes: null },
       ],
     }
   }
@@ -204,46 +210,46 @@ export function suggestWorkoutPlan(profile: Profile | null): WorkoutSuggestion {
         'Include 150 min/week of moderate cardio for heart health without impairing recovery (WHO 2020).',
       citation: 'Schoenfeld et al. 2016 (2x/week frequency) & 2017 (10+ weekly sets), ACSM 2009.',
       exercises: [
-        { dayLabel: 'Day 1 - Upper', exercise: 'Bench press', sets: 4, reps: '6-10', notes: null },
-        { dayLabel: 'Day 1 - Upper', exercise: 'Barbell or cable rows', sets: 4, reps: '8-12', notes: null },
+        { dayLabel: 'Monday', exercise: 'Bench press', sets: 4, reps: '6-10', notes: 'Upper' },
+        { dayLabel: 'Monday', exercise: 'Barbell or cable rows', sets: 4, reps: '8-12', notes: 'Upper' },
         {
-          dayLabel: 'Day 1 - Upper',
+          dayLabel: 'Monday',
           exercise: 'Overhead dumbbell press',
           sets: 3,
           reps: '8-12',
-          notes: null,
+          notes: 'Upper',
         },
-        { dayLabel: 'Day 1 - Upper', exercise: 'Lateral raises', sets: 3, reps: '12-15', notes: null },
-        { dayLabel: 'Day 2 - Lower', exercise: 'Squats', sets: 4, reps: '6-10', notes: null },
-        { dayLabel: 'Day 2 - Lower', exercise: 'Romanian deadlifts', sets: 3, reps: '8-12', notes: null },
-        { dayLabel: 'Day 2 - Lower', exercise: 'Leg press or lunges', sets: 3, reps: '10-12', notes: null },
-        { dayLabel: 'Day 2 - Lower', exercise: 'Standing calf raises', sets: 3, reps: '12-15', notes: null },
-        { dayLabel: 'Day 3 - Upper', exercise: 'Incline dumbbell press', sets: 3, reps: '8-12', notes: null },
+        { dayLabel: 'Monday', exercise: 'Lateral raises', sets: 3, reps: '12-15', notes: 'Upper' },
+        { dayLabel: 'Tuesday', exercise: 'Squats', sets: 4, reps: '6-10', notes: 'Lower' },
+        { dayLabel: 'Tuesday', exercise: 'Romanian deadlifts', sets: 3, reps: '8-12', notes: 'Lower' },
+        { dayLabel: 'Tuesday', exercise: 'Leg press or lunges', sets: 3, reps: '10-12', notes: 'Lower' },
+        { dayLabel: 'Tuesday', exercise: 'Standing calf raises', sets: 3, reps: '12-15', notes: 'Lower' },
+        { dayLabel: 'Thursday', exercise: 'Incline dumbbell press', sets: 3, reps: '8-12', notes: 'Upper' },
         {
-          dayLabel: 'Day 3 - Upper',
+          dayLabel: 'Thursday',
           exercise: 'Pull-ups or lat pulldown',
           sets: 4,
           reps: '8-12',
-          notes: null,
+          notes: 'Upper',
         },
-        { dayLabel: 'Day 3 - Upper', exercise: 'Bicep curls', sets: 3, reps: '10-12', notes: null },
-        { dayLabel: 'Day 3 - Upper', exercise: 'Tricep pushdowns', sets: 3, reps: '10-12', notes: null },
+        { dayLabel: 'Thursday', exercise: 'Bicep curls', sets: 3, reps: '10-12', notes: 'Upper' },
+        { dayLabel: 'Thursday', exercise: 'Tricep pushdowns', sets: 3, reps: '10-12', notes: 'Upper' },
         {
-          dayLabel: 'Day 4 - Lower',
+          dayLabel: 'Friday',
           exercise: 'Deadlifts or hip thrusts',
           sets: 3,
           reps: '6-8',
-          notes: null,
+          notes: 'Lower',
         },
         {
-          dayLabel: 'Day 4 - Lower',
+          dayLabel: 'Friday',
           exercise: 'Bulgarian split squats',
           sets: 3,
           reps: '8-12',
-          notes: 'Each leg',
+          notes: 'Lower, each leg',
         },
-        { dayLabel: 'Day 4 - Lower', exercise: 'Hamstring curls', sets: 3, reps: '10-12', notes: null },
-        { dayLabel: 'Day 4 - Lower', exercise: 'Hanging knee raises', sets: 3, reps: '12-15', notes: null },
+        { dayLabel: 'Friday', exercise: 'Hamstring curls', sets: 3, reps: '10-12', notes: 'Lower' },
+        { dayLabel: 'Friday', exercise: 'Hanging knee raises', sets: 3, reps: '12-15', notes: 'Lower' },
       ],
     }
   }
@@ -256,17 +262,37 @@ export function suggestWorkoutPlan(profile: Profile | null): WorkoutSuggestion {
     cardioNote: 'Pair with 150 min/week of moderate walking, cycling, or jogging (WHO 2020).',
     citation: 'WHO 2020 Physical Activity Guidelines and ACSM 2009 Position Stand.',
     exercises: [
-      { dayLabel: 'Day 1', exercise: 'Goblet squats', sets: 3, reps: '8-12', notes: null },
-      { dayLabel: 'Day 1', exercise: 'Push-ups or bench press', sets: 3, reps: '8-12', notes: null },
-      { dayLabel: 'Day 1', exercise: 'Dumbbell rows', sets: 3, reps: '8-12', notes: null },
-      { dayLabel: 'Day 2', exercise: 'Romanian deadlifts', sets: 3, reps: '8-12', notes: null },
-      { dayLabel: 'Day 2', exercise: 'Overhead press', sets: 3, reps: '8-12', notes: null },
-      { dayLabel: 'Day 2', exercise: 'Lat pulldowns', sets: 3, reps: '8-12', notes: null },
-      { dayLabel: 'Day 3', exercise: 'Split squats or lunges', sets: 3, reps: '10 each', notes: null },
-      { dayLabel: 'Day 3', exercise: 'Face pulls', sets: 3, reps: '12-15', notes: null },
-      { dayLabel: 'Day 3', exercise: 'Plank', sets: 3, reps: '45 sec', notes: null },
+      { dayLabel: 'Monday', exercise: 'Goblet squats', sets: 3, reps: '8-12', notes: null },
+      { dayLabel: 'Monday', exercise: 'Push-ups or bench press', sets: 3, reps: '8-12', notes: null },
+      { dayLabel: 'Monday', exercise: 'Dumbbell rows', sets: 3, reps: '8-12', notes: null },
+      { dayLabel: 'Wednesday', exercise: 'Romanian deadlifts', sets: 3, reps: '8-12', notes: null },
+      { dayLabel: 'Wednesday', exercise: 'Overhead press', sets: 3, reps: '8-12', notes: null },
+      { dayLabel: 'Wednesday', exercise: 'Lat pulldowns', sets: 3, reps: '8-12', notes: null },
+      { dayLabel: 'Friday', exercise: 'Split squats or lunges', sets: 3, reps: '10 each', notes: null },
+      { dayLabel: 'Friday', exercise: 'Face pulls', sets: 3, reps: '12-15', notes: null },
+      { dayLabel: 'Friday', exercise: 'Plank', sets: 3, reps: '45 sec', notes: null },
     ],
   }
+}
+
+/**
+ * Returns true when the user's saved plan currently contains at least half of the
+ * suggested plan's exercises (matching day label and exercise name, case-insensitively).
+ */
+export function isSuggestionApplied(
+  suggestion: WorkoutSuggestion,
+  items: readonly WorkoutExercise[],
+): boolean {
+  if (suggestion.exercises.length === 0 || items.length === 0) return false
+  const saved = new Set(
+    items.map((item) => `${item.dayLabel.trim().toLowerCase()}::${item.exercise.trim().toLowerCase()}`),
+  )
+  let matches = 0
+  for (const ex of suggestion.exercises) {
+    const key = `${ex.dayLabel.trim().toLowerCase()}::${ex.exercise.trim().toLowerCase()}`
+    if (saved.has(key)) matches += 1
+  }
+  return matches >= Math.ceil(suggestion.exercises.length / 2)
 }
 
 export function parseWorkoutExercise(value: unknown): WorkoutExercise | null {
@@ -316,6 +342,15 @@ export async function fetchWorkoutExercises(client: WorkoutsClient): Promise<Wor
   return data.map(parseWorkoutExercise).filter((item): item is WorkoutExercise => item !== null)
 }
 
+export async function fetchWorkoutExercise(
+  client: WorkoutsClient,
+  id: string,
+): Promise<WorkoutExercise | null> {
+  const { data, error } = await client.from('workout_exercises').select(COLUMNS).eq('id', id).maybeSingle()
+  if (error) throw new LogError("We couldn't load this exercise. Check your connection and try again.")
+  return data ? parseWorkoutExercise(data) : null
+}
+
 export async function createWorkoutExercises(
   client: WorkoutsClient,
   inputs: readonly WorkoutExerciseInput[],
@@ -357,4 +392,13 @@ export async function updateWorkoutExercise(
 export async function removeWorkoutExercise(client: WorkoutsClient, id: string): Promise<void> {
   const { error } = await client.from('workout_exercises').delete().eq('id', id)
   if (error) throw new LogError("We couldn't remove this exercise. Check your connection and try again.")
+}
+
+export async function removeWorkoutExercises(client: WorkoutsClient, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return
+  const { error } = await client
+    .from('workout_exercises')
+    .delete()
+    .in('id', [...ids])
+  if (error) throw new LogError("We couldn't delete your workout plan. Check your connection and try again.")
 }
