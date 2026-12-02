@@ -29,3 +29,13 @@ export const EDIT_LOG_PATH = '/log/edit/:id'
 export function editLogPath(id: string): string {
   return `/log/edit/${encodeURIComponent(id)}`
 }
+
+/** Adding or importing workout exercises. */
+export const ADD_WORKOUT_PATH = '/workouts/add'
+
+/** Changing a saved workout exercise. */
+export const EDIT_WORKOUT_PATH = '/workouts/edit/:id'
+
+export function editWorkoutPath(id: string): string {
+  return `/workouts/edit/${encodeURIComponent(id)}`
+}

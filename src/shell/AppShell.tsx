@@ -1,9 +1,8 @@
-import { AddButton } from '../components/AddButton.tsx'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useRoute } from 'wouter'
 import { Logo } from '../components/Logo.tsx'
 import { ThemeButton } from '../components/ThemeButton.tsx'
-import { EDIT_LOG_PATH, LOG_FOOD_PATH, NAV_ITEMS, type NavItem } from './nav.ts'
+import { NAV_ITEMS, type NavItem } from './nav.ts'
 
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deficit-ring'
 
@@ -55,11 +54,6 @@ function TabLink({ item }: { item: NavItem }) {
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const [location] = useLocation()
-  const [onToday] = useRoute('/')
-  const [onLogFood] = useRoute(LOG_FOOD_PATH)
-  const [onEditLog] = useRoute(EDIT_LOG_PATH)
-  // The questions that set the daily target end in their own button, so the add button steps aside.
-  const [onQuestions] = useRoute('/start/*?')
   const previousLocation = useRef(location)
 
   // After moving to another screen, put keyboard and screen reader focus on its heading.
@@ -92,11 +86,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main id="main" className="min-w-0 flex-1 px-4 pt-6 pb-clear-add-button lg:px-8 lg:pt-7 lg:pb-12">
         <div className="mx-auto flex max-w-320 flex-col gap-6">{children}</div>
-        {/* Today has its own add button, which opens the Add food popup instead of a screen. It sits
-            inside main so screen readers find it in a landmark; it is fixed, so it still floats. */}
-        {!onToday && !onLogFood && !onEditLog && !onQuestions && (
-          <AddButton label="Log food" href={LOG_FOOD_PATH} />
-        )}
       </main>
 
       <nav

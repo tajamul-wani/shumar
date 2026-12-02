@@ -1,93 +1,29 @@
-import { BookOpen, Dumbbell, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { BookOpen, ChevronRight, Dumbbell, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'wouter'
 import { useAuth } from '../auth/context.ts'
 import { Alert } from '../components/Alert.tsx'
 import { Button } from '../components/Button.tsx'
+import { buttonClass } from '../components/buttonStyles.ts'
 import { toProfile } from '../lib/firstRun.ts'
 import { LogError } from '../lib/logs.ts'
-import { importWorkoutFile } from '../lib/workoutImport.ts'
 import {
-  EMPTY_WORKOUT_DRAFT,
-  MAX_DAY_LABEL,
-  MAX_EXERCISE_NAME,
-  MAX_REPS_TEXT,
-  MAX_WORKOUT_NOTES,
   createWorkoutExercises,
   fetchWorkoutExercises,
-  readWorkoutDraft,
-  removeWorkoutExercise,
+  isSuggestionApplied,
+  removeWorkoutExercises,
   suggestWorkoutPlan,
-  updateWorkoutExercise,
-  type WorkoutDraftProblem,
   type WorkoutExercise,
-  type WorkoutExerciseDraft,
-  type WorkoutExerciseInput,
 } from '../lib/workouts.ts'
 import { useProfile } from '../profile/context.ts'
+import { ADD_WORKOUT_PATH, editWorkoutPath } from '../shell/nav.ts'
 import { useDocumentTitle } from '../shell/useDocumentTitle.ts'
 
 const CARD = 'flex flex-col gap-4 rounded-2xl border border-koshur-border bg-koshur-surface p-5 lg:p-6'
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deficit-ring'
-const ICON_BTN = `inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-koshur-border text-koshur-muted transition-colors hover:border-deficit-ring hover:text-koshur-silk ${FOCUS_RING}`
 
-interface FieldProps {
-  id: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  placeholder: string
-  problem?: string
-  maxLength?: number
-  inputMode?: 'numeric' | 'text'
-}
-
-function Field({
-  id,
-  label,
-  value,
-  onChange,
-  placeholder,
-  problem,
-  maxLength,
-  inputMode = 'text',
-}: FieldProps) {
-  const problemId = `${id}-problem`
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-body-sm text-koshur-muted">
-        {label}
-      </label>
-      <div
-        className={`flex h-12 items-center rounded-xl border bg-koshur-base px-3.5 has-focus-visible:ring-2 has-focus-visible:ring-deficit-ring ${
-          problem ? 'border-alert-surplus' : 'border-koshur-border'
-        }`}
-      >
-        <input
-          id={id}
-          type="text"
-          inputMode={inputMode}
-          autoComplete="off"
-          value={value}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          onChange={(event) => onChange(event.target.value)}
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problem ? problemId : undefined}
-          className="min-w-0 flex-1 bg-transparent text-body text-koshur-silk placeholder:text-koshur-muted outline-none"
-        />
-      </div>
-      {problem && (
-        <div id={problemId}>
-          <Alert>{problem}</Alert>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function groupByDay(items: readonly WorkoutExercise[]): [string, WorkoutExercise[]][] {
-  const map = new Map<string, WorkoutExercise[]>()
+function groupByDay<T extends { dayLabel: string }>(items: readonly T[]): [string, T[]][] {
+  const map = new Map<string, T[]>()
   for (const item of items) {
     const list = map.get(item.dayLabel) ?? []
     list.push(item)
@@ -96,8 +32,93 @@ function groupByDay(items: readonly WorkoutExercise[]): [string, WorkoutExercise
   return [...map.entries()]
 }
 
+function DeleteWorkoutDialog({
+  suggested,
+  count,
+  deleting,
+  onConfirm,
+  onClose,
+}: {
+  suggested: boolean
+  count: number
+  deleting: boolean
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const closingOurselves = useRef(false)
+  const titleId = useId()
+  const descId = useId()
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+    return () => {
+      if (dialog.open && typeof dialog.close === 'function') {
+        closingOurselves.current = true
+        dialog.close()
+      }
+    }
+  }, [])
+
+  function onDialogClose() {
+    if (closingOurselves.current) {
+      closingOurselves.current = false
+      return
+    }
+    onClose()
+  }
+
+  function onDialogCancel(e: React.SyntheticEvent<HTMLDialogElement, Event>) {
+    if (deleting) {
+      e.preventDefault()
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onClose={onDialogClose}
+      onCancel={onDialogCancel}
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      className="fixed inset-0 m-auto flex h-fit max-h-none w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-koshur-border bg-koshur-surface p-5 text-koshur-silk shadow-2xl backdrop:bg-koshur-base/80 open:flex"
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2.5 text-alert-surplus">
+          <TriangleAlert aria-hidden="true" size={20} strokeWidth={2} className="size-5 shrink-0" />
+          <h4 id={titleId} className="m-0 text-title font-semibold text-koshur-silk">
+            {suggested ? 'Delete workout program?' : 'Delete workout plan?'}
+          </h4>
+        </div>
+        <p id={descId} className="m-0 text-body-sm text-koshur-muted">
+          {suggested
+            ? `This program is built from science-backed guidelines for your goal. Deleting it will remove all ${count} exercises from your plan.`
+            : `This will remove all ${count} ${count === 1 ? 'exercise' : 'exercises'} from your workout plan. This cannot be undone.`}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-2.5">
+          <Button variant="secondary" size="small" disabled={deleting} onClick={onClose}>
+            Cancel
+          </Button>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={onConfirm}
+            className={`inline-flex min-h-11 items-center justify-center rounded-xl bg-alert-surplus px-3.5 text-body-sm font-semibold text-koshur-surface dark:text-koshur-base hover:brightness-110 disabled:opacity-60 transition ${FOCUS_RING}`}
+          >
+            {deleting ? 'Deleting' : suggested ? 'Delete program' : 'Delete plan'}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
 /**
- * Personal workout plan builder, science-backed split suggestions, and local PDF/image import.
+ * Workouts overview: saved weekly plan grouped by day cards, an Add workout action,
+ * and science-backed suggestions shown until added to the plan.
  */
 export function WorkoutsScreen() {
   useDocumentTitle('Workouts')
@@ -108,18 +129,10 @@ export function WorkoutsScreen() {
 
   const [items, setItems] = useState<WorkoutExercise[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [draft, setDraft] = useState<WorkoutExerciseDraft>(EMPTY_WORKOUT_DRAFT)
-  const [problems, setProblems] = useState<Partial<Record<WorkoutDraftProblem, string>>>({})
-  const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [deletingPlan, setDeletingPlan] = useState(false)
+  const [confirmDeletePlan, setConfirmDeletePlan] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
-
-  const [importing, setImporting] = useState(false)
-  const [importError, setImportError] = useState<string | null>(null)
-  const [importedDrafts, setImportedDrafts] = useState<WorkoutExerciseDraft[] | null>(null)
-
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const formId = useId()
 
   useEffect(() => {
     let active = true
@@ -138,63 +151,21 @@ export function WorkoutsScreen() {
     }
   }, [client])
 
-  function change(field: keyof WorkoutExerciseDraft, value: string) {
-    setDraft((cur) => ({ ...cur, [field]: value }))
-    setProblems((cur) => ({ ...cur, [field]: undefined }))
-  }
-
-  async function saveManual() {
-    const check = readWorkoutDraft(draft)
-    if (check.problems) {
-      setProblems(check.problems)
-      return
-    }
-    setSaving(true)
+  async function handleDeletePlan() {
+    if (!items || items.length === 0) return
+    setDeletingPlan(true)
     setActionError(null)
     try {
-      if (editingId) {
-        const updated = await updateWorkoutExercise(client, editingId, check.item)
-        setItems((cur) => (cur ? cur.map((x) => (x.id === editingId ? updated : x)) : [updated]))
-        setEditingId(null)
-      } else {
-        const created = await createWorkoutExercises(client, [check.item], items?.length ?? 0)
-        setItems((cur) => (cur ? [...cur, ...created] : created))
-      }
-      setDraft(EMPTY_WORKOUT_DRAFT)
-      setProblems({})
+      await removeWorkoutExercises(
+        client,
+        items.map((x) => x.id),
+      )
+      setItems([])
+      setConfirmDeletePlan(false)
     } catch (err: unknown) {
-      setActionError(err instanceof LogError ? err.message : "We couldn't save your exercise.")
+      setActionError(err instanceof LogError ? err.message : "We couldn't delete your workout plan.")
     } finally {
-      setSaving(false)
-    }
-  }
-
-  function startEdit(item: WorkoutExercise) {
-    setEditingId(item.id)
-    setDraft({
-      dayLabel: item.dayLabel,
-      exercise: item.exercise,
-      sets: String(item.sets),
-      reps: item.reps,
-      notes: item.notes ?? '',
-    })
-    setProblems({})
-  }
-
-  function cancelEdit() {
-    setEditingId(null)
-    setDraft(EMPTY_WORKOUT_DRAFT)
-    setProblems({})
-  }
-
-  async function handleRemove(id: string) {
-    setActionError(null)
-    try {
-      await removeWorkoutExercise(client, id)
-      setItems((cur) => (cur ? cur.filter((x) => x.id !== id) : cur))
-      if (editingId === id) cancelEdit()
-    } catch (err: unknown) {
-      setActionError(err instanceof LogError ? err.message : "We couldn't remove this exercise.")
+      setDeletingPlan(false)
     }
   }
 
@@ -211,310 +182,193 @@ export function WorkoutsScreen() {
     }
   }
 
-  async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    setImporting(true)
-    setImportError(null)
-    setImportedDrafts(null)
-    try {
-      const parsed = await importWorkoutFile(file)
-      if (parsed.length === 0) {
-        setImportError(
-          'No exercises were matched in that file. Look for lines like "Bench press 3x10" or add them manually below.',
-        )
-      } else {
-        setImportedDrafts(parsed)
-      }
-    } catch (err: unknown) {
-      setImportError(err instanceof Error ? err.message : "We couldn't read that file.")
-    } finally {
-      setImporting(false)
-    }
-  }
-
-  async function saveImported() {
-    if (!importedDrafts) return
-    const valid: WorkoutExerciseInput[] = []
-    for (const row of importedDrafts) {
-      const check = readWorkoutDraft(row)
-      if (check.item) valid.push(check.item)
-    }
-    if (valid.length === 0) {
-      setImportError('Fix or remove invalid rows before saving.')
-      return
-    }
-    setSaving(true)
-    setImportError(null)
-    try {
-      const created = await createWorkoutExercises(client, valid, items?.length ?? 0)
-      setItems((cur) => (cur ? [...cur, ...created] : created))
-      setImportedDrafts(null)
-    } catch (err: unknown) {
-      setImportError(err instanceof LogError ? err.message : "We couldn't save the imported plan.")
-    } finally {
-      setSaving(false)
-    }
-  }
-
   const days = items ? groupByDay(items) : []
+  const isSuggestedPlan = items !== null && isSuggestionApplied(suggestion, items)
+  const showSuggestion = items !== null && !isSuggestedPlan
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 tabIndex={-1} className="m-0 text-heading font-semibold focus:outline-none">
-          Workouts
-        </h1>
-        <p className="m-0 text-body-sm text-koshur-muted text-balance!">
-          Build your weekly plan or use a suggested workout split.
-        </p>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 tabIndex={-1} className="m-0 text-heading font-semibold focus:outline-none">
+            Workouts
+          </h1>
+          <p className="m-0 text-body-sm text-koshur-muted text-balance!">
+            Keep your weekly training plan beside your nutrition.
+          </p>
+        </div>
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <Link href={ADD_WORKOUT_PATH} className={buttonClass('primary', 'small')}>
+            <Plus aria-hidden="true" size={16} strokeWidth={2.5} />
+            Add workout
+          </Link>
+          <p className="m-0 text-caption text-koshur-muted text-balance!">
+            Import your workout or add your favourite workout.
+          </p>
+        </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="flex flex-col gap-6 lg:col-span-7">
-          <section aria-labelledby="workout-form-heading" className={CARD}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="workout-form-heading" className="m-0 text-body font-semibold">
-                {editingId ? 'Edit exercise' : 'Add to your plan'}
-              </h2>
-              <div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,application/pdf,image/*"
-                  onChange={handleFileSelect}
-                  className="sr-only"
-                  aria-label="Upload workout PDF or image"
-                />
-                <Button
-                  variant="secondary"
-                  size="small"
-                  disabled={importing || saving}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Upload aria-hidden="true" size={16} strokeWidth={2} />
-                  {importing ? 'Reading file' : 'Import PDF or image'}
-                </Button>
-              </div>
-            </div>
+      {actionError && <Alert>{actionError}</Alert>}
 
-            {importError && <Alert>{importError}</Alert>}
+      <section aria-labelledby="workout-plan-heading" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Dumbbell aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
+            <h2 id="workout-plan-heading" className="m-0 text-body font-semibold">
+              Your workout plan
+            </h2>
+          </div>
+          {items && items.length > 0 && (
+            <Button variant="secondary" size="small" onClick={() => setConfirmDeletePlan(true)}>
+              <Trash2 aria-hidden="true" size={16} strokeWidth={2} />
+              {isSuggestedPlan ? 'Delete workout program' : 'Delete workout plan'}
+            </Button>
+          )}
+        </div>
 
-            {importedDrafts && (
-              <div className="flex flex-col gap-3 rounded-xl border border-koshur-border bg-koshur-base p-4">
+        {loadError ? (
+          <div className={CARD}>
+            <Alert>{loadError}</Alert>
+          </div>
+        ) : items === null ? (
+          <div className={`${CARD} animate-pulse`} aria-busy="true">
+            <div className="h-5 w-28 rounded-lg bg-koshur-border" />
+            <div className="h-12 w-full rounded-xl bg-koshur-border" />
+            <div className="h-12 w-full rounded-xl bg-koshur-border" />
+          </div>
+        ) : days.length === 0 ? (
+          <div className={`${CARD} items-start`}>
+            <p className="m-0 text-body font-semibold text-koshur-silk">No exercises added yet</p>
+            <p className="m-0 text-body-sm text-koshur-muted text-balance!">
+              Tap Add workout above to type your own plan or import a PDF or image, or start from the
+              suggested split below.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:items-start">
+            {days.map(([day, exercises]) => (
+              <article key={day} className={CARD}>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="m-0 text-body-sm font-semibold text-koshur-silk">
-                    Imported exercises ({importedDrafts.length})
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setImportedDrafts(null)}
-                    className={`rounded-lg px-2 py-1 text-caption text-koshur-muted hover:text-koshur-silk ${FOCUS_RING}`}
-                  >
-                    Discard
-                  </button>
+                  <h3 className="m-0 text-title font-semibold text-koshur-silk">{day}</h3>
+                  <span className="rounded-full border border-koshur-border bg-koshur-base px-2.5 py-0.5 text-caption text-koshur-muted">
+                    {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'}
+                  </span>
                 </div>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                  {importedDrafts.map((row, idx) => (
-                    <li
-                      key={`${row.dayLabel}-${row.exercise}-${idx}`}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-koshur-border bg-koshur-surface px-3 py-2 text-body-sm"
-                    >
-                      <span className="min-w-0 truncate">
-                        <span className="text-koshur-muted">{row.dayLabel}: </span>
-                        <span className="font-semibold text-koshur-silk">{row.exercise}</span>
-                        <span className="text-koshur-muted">
-                          {' '}
-                          ({row.sets} × {row.reps})
-                        </span>
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Remove imported ${row.exercise}`}
-                        onClick={() =>
-                          setImportedDrafts((cur) => (cur ? cur.filter((_, i) => i !== idx) : null))
-                        }
-                        className="text-caption text-koshur-muted hover:text-alert-surplus"
-                      >
-                        Remove
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <Button size="small" disabled={saving} onClick={saveImported}>
-                  {saving ? 'Saving' : 'Save imported plan'}
-                </Button>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field
-                id={`${formId}-day`}
-                label="Day"
-                value={draft.dayLabel}
-                onChange={(v) => change('dayLabel', v)}
-                placeholder="Day 1 or Monday"
-                problem={problems.dayLabel}
-                maxLength={MAX_DAY_LABEL}
-              />
-              <Field
-                id={`${formId}-exercise`}
-                label="Exercise"
-                value={draft.exercise}
-                onChange={(v) => change('exercise', v)}
-                placeholder="Bench press"
-                problem={problems.exercise}
-                maxLength={MAX_EXERCISE_NAME}
-              />
-              <Field
-                id={`${formId}-sets`}
-                label="Sets"
-                value={draft.sets}
-                onChange={(v) => change('sets', v)}
-                placeholder="3"
-                problem={problems.sets}
-                inputMode="numeric"
-              />
-              <Field
-                id={`${formId}-reps`}
-                label="Reps"
-                value={draft.reps}
-                onChange={(v) => change('reps', v)}
-                placeholder="8-12"
-                problem={problems.reps}
-                maxLength={MAX_REPS_TEXT}
-              />
-            </div>
-            <Field
-              id={`${formId}-notes`}
-              label="Notes"
-              value={draft.notes}
-              onChange={(v) => change('notes', v)}
-              placeholder="Optional, such as 60 kg or rest 90 sec"
-              problem={problems.notes}
-              maxLength={MAX_WORKOUT_NOTES}
-            />
-
-            {actionError && <Alert>{actionError}</Alert>}
-
-            <div className="flex flex-wrap gap-2.5">
-              <Button disabled={saving} onClick={saveManual} className="flex-1">
-                <Plus aria-hidden="true" size={16} strokeWidth={2.5} />
-                {saving ? 'Saving' : editingId ? 'Save changes' : 'Add exercise'}
-              </Button>
-              {editingId && (
-                <Button variant="secondary" onClick={cancelEdit}>
-                  Cancel
-                </Button>
-              )}
-            </div>
-          </section>
-
-          <section aria-labelledby="workout-plan-heading" className={CARD}>
-            <div className="flex items-center gap-2">
-              <Dumbbell aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
-              <h2 id="workout-plan-heading" className="m-0 text-body font-semibold">
-                Your workout plan
-              </h2>
-            </div>
-
-            {loadError ? (
-              <Alert>{loadError}</Alert>
-            ) : items === null ? (
-              <p className="m-0 text-body-sm text-koshur-muted">Loading your workout plan...</p>
-            ) : days.length === 0 ? (
-              <p className="m-0 text-body-sm text-koshur-muted">
-                No exercises added yet. Type one above, import a PDF or image, or add the suggested plan.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-5">
-                {days.map(([day, exercises]) => (
-                  <div key={day} className="flex flex-col gap-2">
-                    <h3 className="m-0 text-body-sm font-semibold text-koshur-silk">{day}</h3>
-                    <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                      {exercises.map((item) => (
-                        <li
-                          key={item.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-koshur-border bg-koshur-base px-3.5 py-2.5"
+                <ul className="m-0 flex list-none flex-col divide-y divide-koshur-border p-0">
+                  {exercises.map((item) => (
+                    <li key={item.id} className="first:pt-0 last:pb-0">
+                      {isSuggestedPlan ? (
+                        <div className="py-3">
+                          <p className="m-0 text-body-sm font-semibold text-koshur-silk sm:text-body">
+                            {item.exercise}
+                          </p>
+                          <p className="m-0 mt-0.5 text-caption text-koshur-muted">
+                            {item.sets} {item.sets === 1 ? 'set' : 'sets'} × {item.reps}
+                            {item.notes ? ` · ${item.notes}` : ''}
+                          </p>
+                        </div>
+                      ) : (
+                        <Link
+                          href={editWorkoutPath(item.id)}
+                          className={`flex min-h-11 items-start justify-between gap-3 rounded-xl py-3 ${FOCUS_RING}`}
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="m-0 text-body-sm font-semibold text-koshur-silk">{item.exercise}</p>
-                            <p className="m-0 text-caption text-koshur-muted">
+                            <p className="m-0 text-body-sm font-semibold text-koshur-silk sm:text-body">
+                              {item.exercise}
+                            </p>
+                            <p className="m-0 mt-0.5 text-caption text-koshur-muted">
                               {item.sets} {item.sets === 1 ? 'set' : 'sets'} × {item.reps}
                               {item.notes ? ` · ${item.notes}` : ''}
                             </p>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                              type="button"
-                              aria-label={`Edit ${item.exercise}`}
-                              onClick={() => startEdit(item)}
-                              className={ICON_BTN}
-                            >
-                              <Pencil aria-hidden="true" size={16} strokeWidth={2} />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Remove ${item.exercise}`}
-                              onClick={() => handleRemove(item.id)}
-                              className={ICON_BTN}
-                            >
-                              <Trash2 aria-hidden="true" size={16} strokeWidth={2} />
-                            </button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+                          <span className="sr-only">, edit or remove</span>
+                          <ChevronRight
+                            aria-hidden="true"
+                            size={16}
+                            strokeWidth={2}
+                            className="mt-0.5 size-4 shrink-0 text-koshur-muted"
+                          />
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
-        <section aria-labelledby="workout-suggestion-heading" className={`${CARD} lg:col-span-5`}>
+      {showSuggestion && (
+        <section aria-labelledby="workout-suggestion-heading" className={CARD}>
           <div className="flex items-center gap-2">
             <BookOpen aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
             <h2 id="workout-suggestion-heading" className="m-0 text-body font-semibold">
               Suggested for your goal
             </h2>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="m-0 text-title font-semibold text-koshur-silk">{suggestion.title}</p>
-            <p className="m-0 text-body-sm text-koshur-muted">{suggestion.summary}</p>
-            <p className="m-0 text-body-sm text-koshur-muted">{suggestion.cardioNote}</p>
+
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+            <div className="flex flex-col gap-4 lg:col-span-6">
+              <div className="flex flex-col gap-2.5">
+                <p className="m-0 text-title font-semibold text-koshur-silk">{suggestion.title}</p>
+                <p className="m-0 text-body-sm text-koshur-muted">{suggestion.summary}</p>
+                <p className="m-0 text-body-sm text-koshur-muted">{suggestion.cardioNote}</p>
+              </div>
+              <div className="flex flex-col items-start gap-1.5 rounded-xl border border-koshur-border bg-koshur-base p-3.5 text-caption text-koshur-muted">
+                <p className="m-0">
+                  <span className="font-semibold text-koshur-silk">Research basis: </span>
+                  {suggestion.citation}
+                </p>
+                <Link href="/sources" className={`font-semibold text-koshur-silk underline ${FOCUS_RING}`}>
+                  See sources
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4 lg:col-span-6">
+              <div className="flex flex-col gap-4 rounded-xl border border-koshur-border bg-koshur-base p-4">
+                {groupByDay(suggestion.exercises.slice(0, 6)).map(([day, exercises]) => (
+                  <div key={day} className="flex flex-col gap-1.5">
+                    <h3 className="m-0 text-caption font-semibold text-koshur-muted">{day}</h3>
+                    <ul className="m-0 flex list-none flex-col divide-y divide-koshur-border p-0 text-body-sm">
+                      {exercises.map((ex, i) => (
+                        <li
+                          key={`${day}-${ex.exercise}-${i}`}
+                          className="flex items-start justify-between gap-3 py-2 first:pt-1 last:pb-0"
+                        >
+                          <span className="min-w-0 flex-1 text-koshur-silk text-balance!">{ex.exercise}</span>
+                          <span className="shrink-0 text-koshur-muted">
+                            {ex.sets} × {ex.reps}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {suggestion.exercises.length > 6 && (
+                  <p className="m-0 border-t border-koshur-border pt-3 text-caption text-koshur-muted">
+                    +{suggestion.exercises.length - 6} more exercises across the week
+                  </p>
+                )}
+              </div>
+              <Button variant="secondary" disabled={saving} onClick={handleUseSuggestion}>
+                {saving ? 'Adding' : 'Use suggested plan'}
+              </Button>
+            </div>
           </div>
-          <div className="rounded-xl border border-koshur-border bg-koshur-base p-3 text-caption text-koshur-muted">
-            <span className="font-semibold text-koshur-silk">Research basis: </span>
-            {suggestion.citation}{' '}
-            <Link href="/sources" className={`font-semibold text-koshur-silk underline ${FOCUS_RING}`}>
-              See sources
-            </Link>
-          </div>
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-body-sm">
-            {suggestion.exercises.slice(0, 6).map((ex, i) => (
-              <li key={`${ex.dayLabel}-${ex.exercise}-${i}`} className="flex justify-between gap-2">
-                <span className="text-koshur-silk">
-                  <span className="text-koshur-muted">{ex.dayLabel}: </span>
-                  {ex.exercise}
-                </span>
-                <span className="shrink-0 text-koshur-muted">
-                  {ex.sets} × {ex.reps}
-                </span>
-              </li>
-            ))}
-            {suggestion.exercises.length > 6 && (
-              <li className="text-caption text-koshur-muted">
-                +{suggestion.exercises.length - 6} more exercises across the week
-              </li>
-            )}
-          </ul>
-          <Button variant="secondary" disabled={saving} onClick={handleUseSuggestion} className="w-full">
-            {saving ? 'Adding' : 'Use suggested plan'}
-          </Button>
         </section>
-      </div>
+      )}
+
+      {confirmDeletePlan && items && items.length > 0 && (
+        <DeleteWorkoutDialog
+          suggested={isSuggestedPlan}
+          count={items.length}
+          deleting={deletingPlan}
+          onConfirm={handleDeletePlan}
+          onClose={() => setConfirmDeletePlan(false)}
+        />
+      )}
     </div>
   )
 }

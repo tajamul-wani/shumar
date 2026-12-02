@@ -156,8 +156,8 @@ test('a month on a phone is a picture, and Week opens a day', async ({ page }) =
   const openers = calories.getByRole('link', { name: /Open the day$/ })
   const hint = calories.getByText('Switch to Week to open a day.')
 
-  // The round add button is inside the main landmark, not loose on the page.
-  await expect(page.locator('main').getByRole('link', { name: 'Log food' })).toBeVisible()
+  // The floating food add button belongs on Today only, not on Trends.
+  await expect(page.locator('main').getByRole('link', { name: 'Log food' })).toHaveCount(0)
 
   // About thirty bars are too close to tap one by one, so the month is a picture with a hint.
   await page.getByRole('button', { name: 'Month' }).click()
