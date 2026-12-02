@@ -14,6 +14,7 @@ export const SCREENS = [
   { path: '/', title: 'Today', heading: 'Today' },
   { path: '/trends', title: 'Trends', heading: 'Trends' },
   { path: '/workouts', title: 'Workouts', heading: 'Workouts' },
+  { path: '/workouts/add', title: 'Add workout', heading: 'Add workout' },
   { path: '/you', title: 'You', heading: 'You' },
   { path: '/log', title: 'Add food', heading: 'Add food' },
   { path: '/sources', title: 'Food sources', heading: 'Where food values come from' },
