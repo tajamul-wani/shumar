@@ -10,20 +10,21 @@ Shumār suggests a weekly split based on your goal and age:
 - **Gain or recomp**: a 4-day upper and lower split hitting each muscle group twice a week.
 - **Maintain (or adults 65+)**: a 3-day balanced strength and functional balance plan alongside regular walking or cardio.
 
-Tap **Use suggested plan** to add those exercises to your plan, then edit or remove any row to fit your equipment.
+Tap **Use suggested plan** to add those exercises to your plan. Once added, the suggestion stays hidden while the program is active. To clear it and return to suggestions, tap **Delete workout program** and confirm.
 
 ## Add exercises yourself
 
-1. Open **Workouts**.
-2. Enter **Day** (such as `Day 1` or `Monday`), **Exercise**, **Sets**, **Reps**, and optional **Notes**.
-3. Tap **Add exercise**.
+1. Open **Workouts** and tap **Add workout**.
+2. Enter **Day** (such as `Monday` or `Wednesday`), **Exercise**, **Sets**, **Reps**, and optional **Notes**.
+3. Tap **Add exercise** to save and return to your plan.
 
-To change or remove an exercise later, tap the edit or trash icon next to it in **Your workout plan**.
+To change or remove an exercise in a custom or imported plan, tap the exercise row on **Workouts** to open it, or tap **Delete workout plan** to clear the whole plan.
 
 ## Import a PDF or image
 
 If you already have a workout plan in a PDF or screenshot, you can extract it directly on your device without uploading the file to any server:
 
-1. Tap **Import PDF or image** and choose your `.pdf` or image file.
-2. Shumār reads the text on your device and matches days, exercises, sets, and reps.
-3. Review the **Imported exercises** list, remove any line you do not want, and tap **Save imported plan**.
+1. Open **Workouts** and tap **Add workout**.
+2. Under **Import PDF or image**, tap **Choose file** and select your `.pdf` or image file.
+3. Shumār reads the text on your device and matches days, exercises, sets, and reps.
+4. Review the **Imported exercises** list, remove any line you do not want, and tap **Save imported plan**.
