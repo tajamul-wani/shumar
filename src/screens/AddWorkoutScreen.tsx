@@ -1,4 +1,4 @@
-import { ChevronLeft, Plus, Trash2, Upload } from 'lucide-react'
+import { ChevronLeft, Loader2, Plus, Trash2, Upload } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useAuth } from '../auth/context.ts'
@@ -27,6 +27,15 @@ import { useDocumentTitle } from '../shell/useDocumentTitle.ts'
 
 const CARD = 'flex flex-col gap-4 rounded-2xl border border-koshur-border bg-koshur-surface p-5 lg:p-6'
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deficit-ring'
+const WEEKDAYS = [
+  ['Mon', 'Monday'],
+  ['Tue', 'Tuesday'],
+  ['Wed', 'Wednesday'],
+  ['Thu', 'Thursday'],
+  ['Fri', 'Friday'],
+  ['Sat', 'Saturday'],
+  ['Sun', 'Sunday'],
+] as const
 
 interface FieldProps {
   id: string
@@ -271,11 +280,41 @@ export function AddWorkoutScreen({ editId }: { editId?: string }) {
                 disabled={importing || saving}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Upload aria-hidden="true" size={16} strokeWidth={2} />
+                {importing ? (
+                  <Loader2 aria-hidden="true" size={16} strokeWidth={2} className="animate-spin" />
+                ) : (
+                  <Upload aria-hidden="true" size={16} strokeWidth={2} />
+                )}
                 {importing ? 'Reading file' : 'Choose file'}
               </Button>
             </div>
           </div>
+
+          {importing && (
+            <output
+              aria-busy="true"
+              className="flex flex-col gap-3 rounded-xl border border-koshur-border bg-koshur-base p-4"
+            >
+              <div className="flex items-center gap-2.5">
+                <Loader2
+                  aria-hidden="true"
+                  size={18}
+                  strokeWidth={2}
+                  className="animate-spin text-deficit-ring"
+                />
+                <p className="m-0 text-body-sm font-semibold text-koshur-silk">
+                  Reading your workout file...
+                </p>
+              </div>
+              <p className="m-0 text-caption text-koshur-muted">
+                Extracting days, exercises, sets, and reps on this device.
+              </p>
+              <div className="flex animate-pulse flex-col gap-2">
+                <div className="h-9 w-full rounded-lg bg-koshur-border" />
+                <div className="h-9 w-4/5 rounded-lg bg-koshur-border" />
+              </div>
+            </output>
+          )}
 
           {importError && <Alert>{importError}</Alert>}
 
@@ -339,7 +378,27 @@ export function AddWorkoutScreen({ editId }: { editId?: string }) {
           <p className="m-0 text-body-sm text-koshur-muted">Loading exercise...</p>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <fieldset className="m-0 flex flex-wrap gap-1.5 border-0 p-0">
+                <legend className="sr-only">Quick day presets</legend>
+                {WEEKDAYS.map(([short, full]) => {
+                  const selected = draft.dayLabel.trim().toLowerCase() === full.toLowerCase()
+                  return (
+                    <button
+                      key={full}
+                      type="button"
+                      onClick={() => change('dayLabel', full)}
+                      className={`min-h-11 rounded-full border px-3 text-caption font-semibold transition-colors ${FOCUS_RING} ${
+                        selected
+                          ? 'border-deficit-ring bg-koshur-base text-deficit-ring'
+                          : 'border-koshur-border bg-koshur-base text-koshur-muted hover:border-deficit-ring hover:text-koshur-silk'
+                      }`}
+                    >
+                      {short}
+                    </button>
+                  )
+                })}
+              </fieldset>
               <Field
                 id={`${formId}-day`}
                 label="Day"
@@ -349,15 +408,17 @@ export function AddWorkoutScreen({ editId }: { editId?: string }) {
                 problem={problems.dayLabel}
                 maxLength={MAX_DAY_LABEL}
               />
-              <Field
-                id={`${formId}-exercise`}
-                label="Exercise"
-                value={draft.exercise}
-                onChange={(v) => change('exercise', v)}
-                placeholder="Bench press"
-                problem={problems.exercise}
-                maxLength={MAX_EXERCISE_NAME}
-              />
+            </div>
+            <Field
+              id={`${formId}-exercise`}
+              label="Exercise"
+              value={draft.exercise}
+              onChange={(v) => change('exercise', v)}
+              placeholder="Bench press"
+              problem={problems.exercise}
+              maxLength={MAX_EXERCISE_NAME}
+            />
+            <div className="grid grid-cols-2 gap-3">
               <Field
                 id={`${formId}-sets`}
                 label="Sets"
@@ -382,7 +443,7 @@ export function AddWorkoutScreen({ editId }: { editId?: string }) {
               label="Notes"
               value={draft.notes}
               onChange={(v) => change('notes', v)}
-              placeholder="Optional, such as 60 kg or rest 90 sec"
+              placeholder="Optional (e.g. 60 kg, 90s rest)"
               problem={problems.notes}
               maxLength={MAX_WORKOUT_NOTES}
             />

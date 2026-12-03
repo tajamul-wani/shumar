@@ -1,4 +1,13 @@
-import { BookOpen, ChevronRight, Dumbbell, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Dumbbell,
+  Plus,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'wouter'
 import { useAuth } from '../auth/context.ts'
@@ -117,8 +126,9 @@ function DeleteWorkoutDialog({
 }
 
 /**
- * Workouts overview: saved weekly plan grouped by day cards, an Add workout action,
- * and science-backed suggestions shown until added to the plan.
+ * Workouts overview:
+ * - Empty state: clear two-card choice between a science-backed split and adding/importing your own.
+ * - Active state: clean day-by-day cards, with read-only rows for suggested programs and chevron links for custom plans.
  */
 export function WorkoutsScreen() {
   useDocumentTitle('Workouts')
@@ -132,6 +142,7 @@ export function WorkoutsScreen() {
   const [saving, setSaving] = useState(false)
   const [deletingPlan, setDeletingPlan] = useState(false)
   const [confirmDeletePlan, setConfirmDeletePlan] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -183,8 +194,10 @@ export function WorkoutsScreen() {
   }
 
   const days = items ? groupByDay(items) : []
+  const suggestionDays = groupByDay(suggestion.exercises)
   const isSuggestedPlan = items !== null && isSuggestionApplied(suggestion, items)
   const showSuggestion = items !== null && !isSuggestedPlan
+  const hasPlan = items !== null && items.length > 0
 
   return (
     <div className="flex flex-col gap-6">
@@ -197,54 +210,39 @@ export function WorkoutsScreen() {
             Keep your weekly training plan beside your nutrition.
           </p>
         </div>
-        <div className="flex flex-col items-start gap-1.5 sm:items-end">
-          <Link href={ADD_WORKOUT_PATH} className={buttonClass('primary', 'small')}>
-            <Plus aria-hidden="true" size={16} strokeWidth={2.5} />
-            Add workout
-          </Link>
-          <p className="m-0 text-caption text-koshur-muted text-balance!">
-            Import your workout or add your favourite workout.
-          </p>
-        </div>
+        <Link href={ADD_WORKOUT_PATH} className={buttonClass('primary', 'small')}>
+          <Plus aria-hidden="true" size={16} strokeWidth={2.5} />
+          Add workout
+        </Link>
       </header>
 
       {actionError && <Alert>{actionError}</Alert>}
 
-      <section aria-labelledby="workout-plan-heading" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Dumbbell aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
-            <h2 id="workout-plan-heading" className="m-0 text-body font-semibold">
-              Your workout plan
-            </h2>
-          </div>
-          {items && items.length > 0 && (
+      {loadError ? (
+        <div className={CARD}>
+          <Alert>{loadError}</Alert>
+        </div>
+      ) : items === null ? (
+        <div className={`${CARD} animate-pulse`} aria-busy="true">
+          <div className="h-5 w-28 rounded-lg bg-koshur-border" />
+          <div className="h-12 w-full rounded-xl bg-koshur-border" />
+          <div className="h-12 w-full rounded-xl bg-koshur-border" />
+        </div>
+      ) : hasPlan ? (
+        <section aria-labelledby="workout-plan-heading" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Dumbbell aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
+              <h2 id="workout-plan-heading" className="m-0 text-body font-semibold">
+                Your workout plan
+              </h2>
+            </div>
             <Button variant="secondary" size="small" onClick={() => setConfirmDeletePlan(true)}>
               <Trash2 aria-hidden="true" size={16} strokeWidth={2} />
               {isSuggestedPlan ? 'Delete workout program' : 'Delete workout plan'}
             </Button>
-          )}
-        </div>
+          </div>
 
-        {loadError ? (
-          <div className={CARD}>
-            <Alert>{loadError}</Alert>
-          </div>
-        ) : items === null ? (
-          <div className={`${CARD} animate-pulse`} aria-busy="true">
-            <div className="h-5 w-28 rounded-lg bg-koshur-border" />
-            <div className="h-12 w-full rounded-xl bg-koshur-border" />
-            <div className="h-12 w-full rounded-xl bg-koshur-border" />
-          </div>
-        ) : days.length === 0 ? (
-          <div className={`${CARD} items-start`}>
-            <p className="m-0 text-body font-semibold text-koshur-silk">No exercises added yet</p>
-            <p className="m-0 text-body-sm text-koshur-muted text-balance!">
-              Tap Add workout above to type your own plan or import a PDF or image, or start from the
-              suggested split below.
-            </p>
-          </div>
-        ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:items-start">
             {days.map(([day, exercises]) => (
               <article key={day} className={CARD}>
@@ -296,39 +294,56 @@ export function WorkoutsScreen() {
               </article>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      ) : null}
 
       {showSuggestion && (
-        <section aria-labelledby="workout-suggestion-heading" className={CARD}>
-          <div className="flex items-center gap-2">
-            <BookOpen aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
-            <h2 id="workout-suggestion-heading" className="m-0 text-body font-semibold">
-              Suggested for your goal
-            </h2>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-            <div className="flex flex-col gap-4 lg:col-span-6">
-              <div className="flex flex-col gap-2.5">
-                <p className="m-0 text-title font-semibold text-koshur-silk">{suggestion.title}</p>
-                <p className="m-0 text-body-sm text-koshur-muted">{suggestion.summary}</p>
-                <p className="m-0 text-body-sm text-koshur-muted">{suggestion.cardioNote}</p>
-              </div>
-              <div className="flex flex-col items-start gap-1.5 rounded-xl border border-koshur-border bg-koshur-base p-3.5 text-caption text-koshur-muted">
-                <p className="m-0">
-                  <span className="font-semibold text-koshur-silk">Research basis: </span>
-                  {suggestion.citation}
-                </p>
-                <Link href="/sources" className={`font-semibold text-koshur-silk underline ${FOCUS_RING}`}>
-                  See sources
-                </Link>
-              </div>
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+          <section
+            aria-labelledby="workout-suggestion-heading"
+            className={`${CARD} ${hasPlan ? 'lg:col-span-12' : 'lg:col-span-7'}`}
+          >
+            <div className="flex items-center gap-2">
+              <BookOpen aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
+              <h2 id="workout-suggestion-heading" className="m-0 text-body font-semibold">
+                Suggested for your goal
+              </h2>
             </div>
 
-            <div className="flex flex-col gap-4 lg:col-span-6">
+            <div className="flex flex-col gap-2">
+              <p className="m-0 text-title font-semibold text-koshur-silk">{suggestion.title}</p>
+              <p className="m-0 text-body-sm text-koshur-muted">{suggestion.summary}</p>
+              <p className="m-0 text-body-sm text-koshur-muted">{suggestion.cardioNote}</p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {suggestionDays.map(([day, exercises]) => (
+                <span
+                  key={day}
+                  className="rounded-full border border-koshur-border bg-koshur-base px-3 py-1 text-caption text-koshur-silk"
+                >
+                  {day} · {exercises.length}
+                </span>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={showPreview}
+              onClick={() => setShowPreview((cur) => !cur)}
+              className={`inline-flex min-h-11 items-center gap-1.5 self-start rounded-xl text-body-sm font-semibold text-koshur-muted transition-colors hover:text-koshur-silk ${FOCUS_RING}`}
+            >
+              {showPreview ? 'Hide exercises' : 'Preview exercises'}
+              {showPreview ? (
+                <ChevronUp aria-hidden="true" size={16} strokeWidth={2} />
+              ) : (
+                <ChevronDown aria-hidden="true" size={16} strokeWidth={2} />
+              )}
+            </button>
+
+            {showPreview && (
               <div className="flex flex-col gap-4 rounded-xl border border-koshur-border bg-koshur-base p-4">
-                {groupByDay(suggestion.exercises.slice(0, 6)).map(([day, exercises]) => (
+                {suggestionDays.map(([day, exercises]) => (
                   <div key={day} className="flex flex-col gap-1.5">
                     <h3 className="m-0 text-caption font-semibold text-koshur-muted">{day}</h3>
                     <ul className="m-0 flex list-none flex-col divide-y divide-koshur-border p-0 text-body-sm">
@@ -346,18 +361,47 @@ export function WorkoutsScreen() {
                     </ul>
                   </div>
                 ))}
-                {suggestion.exercises.length > 6 && (
-                  <p className="m-0 border-t border-koshur-border pt-3 text-caption text-koshur-muted">
-                    +{suggestion.exercises.length - 6} more exercises across the week
-                  </p>
-                )}
               </div>
-              <Button variant="secondary" disabled={saving} onClick={handleUseSuggestion}>
-                {saving ? 'Adding' : 'Use suggested plan'}
-              </Button>
+            )}
+
+            <div className="flex flex-col items-start gap-1.5 rounded-xl border border-koshur-border bg-koshur-base p-3.5 text-caption text-koshur-muted">
+              <p className="m-0">
+                <span className="font-semibold text-koshur-silk">Research basis: </span>
+                {suggestion.citation}
+              </p>
+              <Link href="/sources" className={`font-semibold text-koshur-silk underline ${FOCUS_RING}`}>
+                See sources
+              </Link>
             </div>
-          </div>
-        </section>
+
+            <Button
+              variant="secondary"
+              disabled={saving}
+              onClick={handleUseSuggestion}
+              className="sm:self-start"
+            >
+              {saving ? 'Adding' : 'Use suggested plan'}
+            </Button>
+          </section>
+
+          {!hasPlan && (
+            <section aria-labelledby="workout-own-heading" className={`${CARD} lg:col-span-5`}>
+              <div className="flex items-center gap-2">
+                <Dumbbell aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
+                <h2 id="workout-own-heading" className="m-0 text-body font-semibold">
+                  Add your own plan
+                </h2>
+              </div>
+              <p className="m-0 text-body-sm text-koshur-muted text-balance!">
+                Import your workout from a PDF or image, or add your favourite exercises one by one.
+              </p>
+              <Link href={ADD_WORKOUT_PATH} className={buttonClass('primary', 'large')}>
+                <Plus aria-hidden="true" size={16} strokeWidth={2.5} />
+                Add or import workout
+              </Link>
+            </section>
+          )}
+        </div>
       )}
 
       {confirmDeletePlan && items && items.length > 0 && (
