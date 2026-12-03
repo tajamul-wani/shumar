@@ -71,10 +71,11 @@ describe('WorkoutsScreen', () => {
     ])
 
     expect(screen.getByRole('heading', { level: 1, name: 'Workouts' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Add workout' })).toHaveAttribute('href', '/workouts/add')
-
     expect(await screen.findByText('3-Day Full Body (Fat Loss)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add workout' })).toHaveAttribute('href', '/workouts/add')
     expect(screen.getByText(/Helms et al\. 2014/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Preview exercises' }))
+    expect(screen.getByText('Barbell or goblet squats')).toBeInTheDocument()
 
     const plan = screen.getByRole('region', { name: 'Your workout plan' })
     expect(within(plan).getByRole('button', { name: 'Delete workout plan' })).toBeInTheDocument()
@@ -110,6 +111,15 @@ describe('WorkoutsScreen', () => {
     await userEvent.click(within(plan).getByRole('button', { name: 'Delete workout program' }))
     expect(screen.getByRole('heading', { name: 'Delete workout program?' })).toBeInTheDocument()
     expect(screen.getByText(/science-backed guidelines for your goal/)).toBeInTheDocument()
+  })
+  it('shows the two-card choice in empty state', async () => {
+    renderWithContexts(<WorkoutsScreen />, [])
+    expect(await screen.findByRole('heading', { name: 'Suggested for your goal' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Add your own plan' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add or import workout' })).toHaveAttribute(
+      'href',
+      '/workouts/add',
+    )
   })
 })
 
