@@ -193,18 +193,14 @@ vi.mock('pdfjs-dist', () => ({
           getTextContent: () =>
             Promise.resolve({
               items: [
-                { str: 'Monday', transform: [1, 0, 0, 1, 0, 100] },
-                { str: 'Squats', transform: [1, 0, 0, 1, 0, 80] },
-                { str: '3x10', transform: [1, 0, 0, 1, 50, 80] },
+                { str: '3x10', transform: [1, 0, 0, 1, 150, 80], width: 30 },
+                { str: 'Monday', transform: [1, 0, 0, 1, 0, 100], width: 40 },
+                { str: 'Squats', transform: [1, 0, 0, 1, 0, 80], width: 40 },
               ],
             }),
         }),
     }),
   })),
-}))
-
-vi.mock('pdfjs-dist/build/pdf.worker.min.mjs?url', () => ({
-  default: '/mock-pdf-worker.js',
 }))
 
 vi.mock('tesseract.js', () => ({
@@ -217,6 +213,29 @@ vi.mock('tesseract.js', () => ({
 }))
 
 describe('workout suggestions and limits', () => {
+  it('parses tabular workout plans with headers, tabs, pipes, and separate sets/reps columns', () => {
+    const raw = [
+      'Day\tExercise\tSets\tReps\tNotes',
+      'Mon\tBench Press\t4\t8-10\t60 kg',
+      'Wed | Romanian Deadlift | 3 sets | 10 reps | Controlled',
+      'Incline Dumbbell Press  3  10-12',
+      'Friday Plank 3 45 sec',
+    ].join('\n')
+
+    expect(parseWorkoutText(raw)).toEqual([
+      { dayLabel: 'Monday', exercise: 'Bench Press', sets: '4', reps: '8-10', notes: '60 kg' },
+      {
+        dayLabel: 'Wednesday',
+        exercise: 'Romanian Deadlift',
+        sets: '3',
+        reps: '10 reps',
+        notes: 'Controlled',
+      },
+      { dayLabel: 'Wednesday', exercise: 'Incline Dumbbell Press', sets: '3', reps: '10-12', notes: '' },
+      { dayLabel: 'Friday', exercise: 'Plank', sets: '3', reps: '45 sec', notes: '' },
+    ])
+  })
+
   it('returns balanced plan when profile is null', () => {
     const plan = suggestWorkoutPlan(null)
     expect(plan.id).toBe('balanced-full-body')
