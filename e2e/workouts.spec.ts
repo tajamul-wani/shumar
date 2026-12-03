@@ -14,8 +14,8 @@ for (const theme of THEMES) {
     await expect(page.getByRole('heading', { level: 1, name: 'Workouts' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Suggested for your goal' })).toBeVisible()
 
-    // Navigate to the Add workout subpage via the single button.
-    await page.getByRole('link', { name: 'Add workout' }).click()
+    // Navigate to the Add workout subpage from the empty-state card button.
+    await page.getByRole('link', { name: 'Add or import workout' }).click()
     await expect(page).toHaveURL(/\/workouts\/add$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Add workout' })).toBeVisible()
 
