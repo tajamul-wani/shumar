@@ -17,27 +17,40 @@ const MAX_PDF_PAGES = 10
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024
 
 const DAY_TOKEN =
-  '(?:monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun|day\\s*\\d+|push|pull|legs|upper|lower|full\\s*body)'
+  '(?:monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun|day\\s*\\d+|workout\\s*[a-z0-9]+|session\\s*\\d+|push|pull|legs|upper(?:\\s+body)?|lower(?:\\s+body)?|full\\s*body)'
 
-const DAY_HEADING = new RegExp(`^(?:(${DAY_TOKEN})(?:\\s*[:\\-\\u2013]\\s*(.+))?)$`, 'i')
-const DAY_CELL = new RegExp(`^(${DAY_TOKEN})(?:\\s*[:\\-\\u2013]\\s*(.+))?$`, 'i')
+const DAY_HEADING = new RegExp(
+  `^(?:week\\s*\\d+\\s*[:\\-\\u2013]?\\s*)?(${DAY_TOKEN})(?:\\s*[:\\-\\u2013(]?\\s*(.+?)\\)?)?$`,
+  'i',
+)
+const DAY_CELL = new RegExp(
+  `^(?:week\\s*\\d+\\s*[:\\-\\u2013]?\\s*)?(${DAY_TOKEN})(?:\\s*[:\\-\\u2013(]?\\s*(.+?)\\)?)?$`,
+  'i',
+)
 
-const TABLE_HEADER = /^(?:day|weekday|session|exercise|movement|workout)\b.*\b(?:sets?|reps?)\b/i
+const REPS_TOKEN = '(?:\\d+(?:\\s*[-to]+\\s*\\d+)?(?:\\s*(?:sec|s|min|m|each|reps?|r))?|amrap|failure|max)'
 
-/** Matches "Bench Press 3x10", "Squats - 4 x 8-12", "Plank 3x45s (core)", etc. */
-const SETS_X_REPS =
-  /^(.+?)\s*[-:|]?\s*(\d{1,2})\s*(?:sets?)?\s*[x×]\s*(\d+(?:\s*-\s*\d+)?(?:\s*(?:sec|s|min|m|each|reps?))?)\s*(?:\(([^)]+)\))?$/i
+/** Matches "Bench Press 3x10", "Squats 4*8-12", "Plank 3s x 45s (core)", etc. */
+const SETS_X_REPS = new RegExp(
+  `^(.+?)\\s*[-:|]?\\s*(\\d{1,2})\\s*(?:sets?|s)?\\s*[x×*]\\s*(${REPS_TOKEN})\\s*(?:\\(([^)]+)\\)|[-:|]\\s*(.+))?$`,
+  'i',
+)
 
 /** Matches "Squats: 4 sets of 8-10" or "Squats 4 sets 10 reps". */
-const SETS_OF_REPS =
-  /^(.+?)\s*[-:|]?\s*(\d{1,2})\s+sets?\s*(?:of|x|×)?\s*(\d+(?:\s*-\s*\d+)?(?:\s*(?:sec|s|min|m|each|reps?))?)\s*(?:\(([^)]+)\))?$/i
+const SETS_OF_REPS = new RegExp(
+  `^(.+?)\\s*[-:|]?\\s*(\\d{1,2})\\s+sets?\\s*(?:of|x|×|\\*)?\\s*(${REPS_TOKEN})\\s*(?:\\(([^)]+)\\)|[-:|]\\s*(.+))?$`,
+  'i',
+)
 
-/** Matches a standalone Sets cell ("3" or "3 sets") and Reps cell ("8-12", "10 reps", "45 sec"). */
+/** Matches standalone cells: "3" or "3 sets", and "8-12" or "10 reps" or "AMRAP". */
 const SETS_CELL = /^(\d{1,2})(?:\s*sets?)?$/i
-const REPS_CELL = /^(\d+(?:\s*-\s*\d+)?(?:\s*(?:sec|s|min|m|each|reps?))?)$/i
+const REPS_CELL = new RegExp(`^(${REPS_TOKEN})$`, 'i')
+const COMBINED_CELL = new RegExp(`^(\\d{1,2})\\s*(?:sets?|s)?\\s*[x×*]\\s*(${REPS_TOKEN})$`, 'i')
 
 /** Matches space-separated tabular lines without column separators: "Bench Press 3 8-12". */
-const TRAILING_SETS_REPS = /^(.+?)\s+(\d{1,2})\s+(\d+(?:\s*-\s*\d+)?(?:\s*(?:sec|s|min|m|each|reps?))?)$/i
+const TRAILING_SETS_REPS = new RegExp(`^(.+?)\\s+(\\d{1,2})\\s+(${REPS_TOKEN})$`, 'i')
+
+const ROW_INDEX_CELL = /^(?:#?\d{1,2}[.)]?|[A-Z]\d)$/
 
 const DAY_EXPANSIONS: Record<string, string> = {
   mon: 'Monday',
@@ -52,6 +65,14 @@ const DAY_EXPANSIONS: Record<string, string> = {
   sun: 'Sunday',
 }
 
+interface ColumnMap {
+  dayCol: number | null
+  exerciseCol: number | null
+  setsCol: number | null
+  repsCol: number | null
+  notesCols: number[]
+}
+
 function clean(text: string, max: number): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, max)
 }
@@ -59,7 +80,8 @@ function clean(text: string, max: number): string {
 function normalizeDay(raw: string, suffix?: string): string {
   const base = raw.replace(/\s+/g, ' ').trim()
   const expanded = DAY_EXPANSIONS[base.toLowerCase()] ?? base
-  return clean(suffix?.trim() ? `${expanded} - ${suffix.trim()}` : expanded, MAX_DAY_LABEL)
+  const titled = expanded.charAt(0).toUpperCase() + expanded.slice(1)
+  return clean(suffix?.trim() ? `${titled} - ${suffix.trim()}` : titled, MAX_DAY_LABEL)
 }
 
 function splitColumns(line: string): string[] {
@@ -84,34 +106,140 @@ function splitColumns(line: string): string[] {
   return [line]
 }
 
-function parseTableRow(
+function detectHeaderColumns(cols: string[]): ColumnMap | null {
+  if (cols.length < 2) return null
+  const map: ColumnMap = {
+    dayCol: null,
+    exerciseCol: null,
+    setsCol: null,
+    repsCol: null,
+    notesCols: [],
+  }
+  let hits = 0
+  cols.forEach((col, i) => {
+    const c = col.toLowerCase().trim()
+    if (/^(?:day|weekday|session)$/.test(c)) {
+      map.dayCol = i
+      hits += 1
+    } else if (/^(?:exercise|exercises|movement|workout|name)$/.test(c)) {
+      map.exerciseCol = i
+      hits += 1
+    } else if (/^sets?$/.test(c)) {
+      map.setsCol = i
+      hits += 1
+    } else if (/^(?:reps?|repetitions?|duration|time)$/.test(c)) {
+      map.repsCol = i
+      hits += 1
+    } else if (/^(?:notes?|rest|weight|load|rpe|tempo|target)$/.test(c)) {
+      map.notesCols.push(i)
+      hits += 1
+    }
+  })
+  return hits >= 2 && (map.setsCol !== null || map.repsCol !== null) ? map : null
+}
+
+function stripLeadingIndex(cols: string[]): string[] {
+  if (cols.length > 1 && ROW_INDEX_CELL.test(cols[0])) {
+    return cols.slice(1)
+  }
+  return cols
+}
+
+function parseMappedRow(
   cols: string[],
+  map: ColumnMap,
   currentDay: string,
 ): { draft: WorkoutExerciseDraft; day: string } | null {
-  if (cols.length < 3) return null
-  let day = currentDay
-  let offset = 0
+  const day =
+    map.dayCol !== null && cols[map.dayCol]
+      ? (() => {
+          const m = DAY_CELL.exec(cols[map.dayCol])
+          return m ? normalizeDay(m[1], m[2]) : clean(cols[map.dayCol], MAX_DAY_LABEL)
+        })()
+      : currentDay
 
-  const firstDay = DAY_CELL.exec(cols[0])
-  if (firstDay && cols.length >= 4) {
-    day = normalizeDay(firstDay[1], firstDay[2])
-    offset = 1
-  }
-
-  const exercise = clean(cols[offset] ?? '', MAX_EXERCISE_NAME)
-  const setsMatch = SETS_CELL.exec(cols[offset + 1] ?? '')
-  const repsMatch = REPS_CELL.exec(cols[offset + 2] ?? '')
-  if (!exercise || !setsMatch || !repsMatch) return null
+  const rawSets = map.setsCol !== null ? (cols[map.setsCol] ?? '') : ''
+  const rawReps = map.repsCol !== null ? (cols[map.repsCol] ?? '') : ''
+  const setsMatch = SETS_CELL.exec(rawSets)
+  const repsMatch = REPS_CELL.exec(rawReps)
+  if (!setsMatch || !repsMatch) return null
 
   const setsNum = Number(setsMatch[1])
   const reps = clean(repsMatch[1], MAX_REPS_TEXT)
   if (!Number.isInteger(setsNum) || setsNum < 1 || setsNum > MAX_SETS || !reps) return null
 
-  const notes = clean(cols.slice(offset + 3).join(', '), MAX_WORKOUT_NOTES)
-  return {
-    day,
-    draft: { dayLabel: day, exercise, sets: String(setsNum), reps, notes },
+  const exercise =
+    map.exerciseCol !== null && cols[map.exerciseCol]
+      ? clean(cols[map.exerciseCol], MAX_EXERCISE_NAME)
+      : clean(
+          cols.find(
+            (_, i) =>
+              i !== map.dayCol && i !== map.setsCol && i !== map.repsCol && !map.notesCols.includes(i),
+          ) ?? '',
+          MAX_EXERCISE_NAME,
+        )
+  if (!exercise) return null
+
+  const notes = clean(
+    map.notesCols
+      .map((i) => cols[i] ?? '')
+      .filter(Boolean)
+      .join(', '),
+    MAX_WORKOUT_NOTES,
+  )
+
+  return { day, draft: { dayLabel: day, exercise, sets: String(setsNum), reps, notes } }
+}
+
+function parseFlexibleColumns(
+  rawCols: string[],
+  currentDay: string,
+): { draft: WorkoutExerciseDraft; day: string } | null {
+  const cols = stripLeadingIndex(rawCols)
+  if (cols.length < 2) return null
+
+  let day = currentDay
+  let start = 0
+  const firstDay = DAY_CELL.exec(cols[0])
+  if (firstDay && cols.length >= 3) {
+    day = normalizeDay(firstDay[1], firstDay[2])
+    start = 1
   }
+
+  // Case 1: combined cell like "3 x 10" anywhere in the row.
+  for (let i = start; i < cols.length; i += 1) {
+    const combo = COMBINED_CELL.exec(cols[i])
+    if (!combo) continue
+    const setsNum = Number(combo[1])
+    const reps = clean(combo[2], MAX_REPS_TEXT)
+    const before = cols.slice(start, i)
+    const exercise = clean(before[0] ?? '', MAX_EXERCISE_NAME)
+    const notes = clean([...before.slice(1), ...cols.slice(i + 1)].join(', '), MAX_WORKOUT_NOTES)
+    if (exercise && Number.isInteger(setsNum) && setsNum >= 1 && setsNum <= MAX_SETS && reps) {
+      return { day, draft: { dayLabel: day, exercise, sets: String(setsNum), reps, notes } }
+    }
+  }
+
+  // Case 2: adjacent (Sets, Reps) cells anywhere after the exercise column.
+  for (let i = start + 1; i < cols.length - 1; i += 1) {
+    const setsMatch = SETS_CELL.exec(cols[i])
+    const repsMatch = REPS_CELL.exec(cols[i + 1])
+    if (!setsMatch || !repsMatch) continue
+    const setsNum = Number(setsMatch[1])
+    const reps = clean(repsMatch[1], MAX_REPS_TEXT)
+    // If there are extra metadata columns before Sets (like Muscle/Category), take the first text column as Exercise
+    // and fold any extra columns into Notes.
+    const before = cols.slice(start, i)
+    const exercise = clean(before[0] ?? '', MAX_EXERCISE_NAME)
+    const extraBefore = before.slice(1)
+    const after = cols.slice(i + 2)
+    const notes = clean([...extraBefore, ...after].join(', '), MAX_WORKOUT_NOTES)
+    if (exercise && Number.isInteger(setsNum) && setsNum >= 1 && setsNum <= MAX_SETS && reps) {
+      return { day, draft: { dayLabel: day, exercise, sets: String(setsNum), reps, notes } }
+    }
+  }
+
+  return null
 }
 
 /**
@@ -129,27 +257,46 @@ export function parseWorkoutText(rawText: string): WorkoutExerciseDraft[] {
     .filter(Boolean)
 
   let currentDay = 'Monday'
+  let columnMap: ColumnMap | null = null
   const drafts: WorkoutExerciseDraft[] = []
 
   for (const line of lines) {
     if (drafts.length >= MAX_IMPORT_ROWS) break
-    if (TABLE_HEADER.test(line)) continue
 
-    const dayMatch = DAY_HEADING.exec(line)
-    if (dayMatch) {
-      currentDay = normalizeDay(dayMatch[1], dayMatch[2])
+    const cols = splitColumns(line)
+    const header = detectHeaderColumns(cols)
+    if (header) {
+      columnMap = header
       continue
     }
 
-    const cols = splitColumns(line)
-    const tableRow = parseTableRow(cols, currentDay)
+    if (cols.length === 1) {
+      const looksLikeExercise =
+        SETS_X_REPS.test(line) || SETS_OF_REPS.test(line) || TRAILING_SETS_REPS.test(line)
+      const dayMatch = !looksLikeExercise ? DAY_HEADING.exec(line) : null
+      if (dayMatch) {
+        currentDay = normalizeDay(dayMatch[1], dayMatch[2])
+        continue
+      }
+    }
+
+    if (columnMap) {
+      const mapped = parseMappedRow(cols, columnMap, currentDay)
+      if (mapped) {
+        currentDay = mapped.day
+        drafts.push(mapped.draft)
+        continue
+      }
+    }
+
+    const tableRow = parseFlexibleColumns(cols, currentDay)
     if (tableRow) {
       currentDay = tableRow.day
       drafts.push(tableRow.draft)
       continue
     }
 
-    let restOfLine = line
+    let restOfLine = line.replace(/^(?:#?\d{1,2}[.)]\s+)/, '')
     if (cols.length >= 2) {
       const colDay = DAY_CELL.exec(cols[0])
       if (colDay) {
@@ -172,7 +319,7 @@ export function parseWorkoutText(rawText: string): WorkoutExerciseDraft[] {
     const exercise = clean(rawExercise, MAX_EXERCISE_NAME)
     const setsNum = Number(match[2])
     const reps = clean(match[3], MAX_REPS_TEXT)
-    const notes = match[4] ? clean(match[4], MAX_WORKOUT_NOTES) : ''
+    const notes = clean(match[4] ?? match[5] ?? '', MAX_WORKOUT_NOTES)
 
     if (!exercise || !Number.isInteger(setsNum) || setsNum < 1 || setsNum > MAX_SETS || !reps) {
       continue
@@ -274,8 +421,12 @@ export async function extractTextFromImage(file: File): Promise<string> {
   }
 }
 
-export async function importWorkoutFile(file: File): Promise<WorkoutExerciseDraft[]> {
+export async function extractTextFromFile(file: File): Promise<string> {
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
-  const text = isPdf ? await extractTextFromPdf(file) : await extractTextFromImage(file)
+  return isPdf ? extractTextFromPdf(file) : extractTextFromImage(file)
+}
+
+export async function importWorkoutFile(file: File): Promise<WorkoutExerciseDraft[]> {
+  const text = await extractTextFromFile(file)
   return parseWorkoutText(text)
 }
