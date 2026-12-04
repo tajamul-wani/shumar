@@ -19,18 +19,18 @@ for (const theme of THEMES) {
     await expect(page).toHaveURL(/\/workouts\/add$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Add workout' })).toBeVisible()
 
-    await page.getByLabel('Day').fill('Monday')
-    await page.getByLabel('Exercise').fill(exerciseName)
-    await page.getByLabel('Sets').fill('3')
-    await page.getByLabel('Reps').fill('8-10')
-    await page.getByLabel('Notes').fill('60 kg')
-    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByRole('button', { name: 'Mon', exact: true }).click()
+    await page.getByLabel('Exercise name').first().fill(exerciseName)
+    await page.getByLabel('Sets').first().fill('3')
+    await page.getByLabel('Reps').first().fill('8-10')
+    await page.getByLabel('Notes').first().fill('60 kg')
+    await page.getByRole('button', { name: 'Save workout' }).click()
 
     await expect(page).toHaveURL(/\/workouts$/)
-    const plan = page.getByRole('region', { name: 'Your workout plan' })
+    const plan = page.getByRole('region', { name: 'Your Active Workout Plan' })
     await expect(plan.getByText(exerciseName)).toBeVisible()
-    await expect(plan.getByText(/3 sets × 8-10 · 60 kg/)).toBeVisible()
-    await expect(plan.getByRole('button', { name: 'Delete workout plan' })).toBeVisible()
+    await expect(plan.getByText(/3 sets × 8-10 reps · 60 kg/)).toBeVisible()
+    await expect(plan.getByRole('button', { name: 'Delete Workout Plan' })).toBeVisible()
 
     const blocking = await accessibilityViolations(page)
     expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([])
@@ -49,7 +49,7 @@ for (const theme of THEMES) {
     await expect(plan.getByRole('link')).toHaveCount(0)
 
     // Deleting the suggested program shows a science-based warning dialog and restores the suggestion.
-    await plan.getByRole('button', { name: 'Delete workout program' }).click()
+    await plan.getByRole('button', { name: 'Delete Workout Plan' }).click()
     await expect(page.getByRole('heading', { name: 'Delete workout program?' })).toBeVisible()
     await expect(page.getByText(/science-backed guidelines for your goal/)).toBeVisible()
     await page.getByRole('button', { name: 'Delete program' }).click()

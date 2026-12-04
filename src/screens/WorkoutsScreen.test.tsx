@@ -77,8 +77,8 @@ describe('WorkoutsScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Preview exercises' }))
     expect(screen.getByText('Barbell or goblet squats')).toBeInTheDocument()
 
-    const plan = screen.getByRole('region', { name: 'Your workout plan' })
-    expect(within(plan).getByRole('button', { name: 'Delete workout plan' })).toBeInTheDocument()
+    const plan = screen.getByRole('region', { name: 'Your Active Workout Plan' })
+    expect(within(plan).getByRole('button', { name: 'Delete Workout Plan' })).toBeInTheDocument()
     const rowLink = within(plan).getByRole('link', { name: /Goblet squats/ })
     expect(rowLink).toHaveAttribute('href', '/workouts/edit/w1')
   })
@@ -103,12 +103,12 @@ describe('WorkoutsScreen', () => {
     }))
 
     renderWithContexts(<WorkoutsScreen />, rows)
-    const plan = await screen.findByRole('region', { name: 'Your workout plan' })
+    const plan = await screen.findByRole('region', { name: 'Your Active Workout Plan' })
     expect(within(plan).getByText(suggestion.exercises[0].exercise)).toBeInTheDocument()
     expect(within(plan).queryAllByRole('link')).toHaveLength(0)
     expect(screen.queryByRole('heading', { name: 'Suggested for your goal' })).not.toBeInTheDocument()
 
-    await userEvent.click(within(plan).getByRole('button', { name: 'Delete workout program' }))
+    await userEvent.click(within(plan).getByRole('button', { name: 'Delete Workout Plan' }))
     expect(screen.getByRole('heading', { name: 'Delete workout program?' })).toBeInTheDocument()
     expect(screen.getByText(/science-backed guidelines for your goal/)).toBeInTheDocument()
   })
@@ -128,13 +128,17 @@ describe('AddWorkoutScreen', () => {
     vi.clearAllMocks()
   })
 
-  it('validates manual exercise input before saving and links back to Workouts', async () => {
+  it('shows 5 default exercise rows, lets users add another row, and validates on save', async () => {
     renderWithContexts(<AddWorkoutScreen />)
     expect(screen.getByRole('heading', { level: 1, name: 'Add workout' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Workouts' })).toHaveAttribute('href', '/workouts')
+    expect(screen.getAllByLabelText('Exercise name')).toHaveLength(5)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add exercise' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add another exercise' }))
+    expect(screen.getAllByLabelText('Exercise name')).toHaveLength(6)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save workout' }))
     expect(screen.getByText('Enter a day, such as Monday or Wednesday.')).toBeInTheDocument()
-    expect(screen.getByText('Enter the exercise name.')).toBeInTheDocument()
+    expect(screen.getByText('Enter at least one exercise to save.')).toBeInTheDocument()
   })
 })
