@@ -43,12 +43,12 @@ function removedOnArrival(): LoggedFood | null {
 
 function DaysLogged({ count }: { count: number }) {
   return (
-    <p className="m-0 flex min-h-9 shrink-0 items-center gap-2 rounded-full border border-koshur-border bg-koshur-surface px-3.5 text-body-sm font-semibold text-koshur-silk">
+    <p className="m-0 flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-koshur-border bg-koshur-surface px-2.5 text-caption font-semibold text-koshur-silk">
       <CalendarCheck
         aria-hidden="true"
-        size={20}
+        size={16}
         strokeWidth={2}
-        className="size-4 sm:size-5 text-deficit-ring"
+        className="size-3.5 sm:size-4 text-deficit-ring"
       />
       {formatNumber(count)} {count === 1 ? 'day' : 'days'} logged
     </p>
@@ -250,9 +250,11 @@ export function TodayScreen() {
       <header className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="mb-4 lg:hidden">
-            <Logo decorative className="h-8 w-auto" />
+            <Logo decorative className="h-10 w-auto" />
           </div>
-          <p className="m-0 text-body text-koshur-muted lg:text-body-sm">{formatDayHeading(today)}</p>
+          <p className="m-0 pt-2.5 text-body font-medium text-koshur-muted lg:text-body-sm">
+            {formatDayHeading(today)}
+          </p>
           <h1
             tabIndex={-1}
             className="sr-only m-0 text-heading font-semibold focus:outline-none lg:not-sr-only"

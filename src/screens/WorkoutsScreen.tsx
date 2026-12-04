@@ -130,6 +130,24 @@ function DeleteWorkoutDialog({
  * - Empty state: clear two-card choice between a science-backed split and adding/importing your own.
  * - Active state: clean day-by-day cards, with read-only rows for suggested programs and chevron links for custom plans.
  */
+function formatRepsLabel(reps: string): string {
+  const trimmed = reps.trim()
+  return /[a-zA-Z]/.test(trimmed) ? trimmed : `${trimmed} reps`
+}
+
+function ExerciseStats({ sets, reps, notes }: { sets: number; reps: string; notes?: string | null }) {
+  return (
+    <p className="m-0 mt-0.5 text-caption text-koshur-muted">
+      <span className="font-semibold text-deficit-ring">
+        {sets} {sets === 1 ? 'set' : 'sets'}
+      </span>
+      {' × '}
+      <span className="font-semibold text-macro-protein">{formatRepsLabel(reps)}</span>
+      {notes ? ` · ${notes}` : ''}
+    </p>
+  )
+}
+
 export function WorkoutsScreen() {
   useDocumentTitle('Workouts')
   const { client } = useAuth()
@@ -230,16 +248,23 @@ export function WorkoutsScreen() {
         </div>
       ) : hasPlan ? (
         <section aria-labelledby="workout-plan-heading" className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Dumbbell aria-hidden="true" size={18} strokeWidth={2} className="text-deficit-ring" />
-              <h2 id="workout-plan-heading" className="m-0 text-body font-semibold">
-                Your workout plan
-              </h2>
-            </div>
-            <Button variant="secondary" size="small" onClick={() => setConfirmDeletePlan(true)}>
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="workout-plan-heading"
+              className="m-0 min-w-0 text-body font-semibold text-balance! sm:text-title"
+            >
+              Your Active Workout Plan
+            </h2>
+            <Button
+              variant="secondary"
+              size="small"
+              aria-label="Delete Workout Plan"
+              onClick={() => setConfirmDeletePlan(true)}
+              className="shrink-0 px-2.5 text-alert-surplus hover:border-alert-surplus hover:text-alert-surplus sm:px-3.5"
+            >
               <Trash2 aria-hidden="true" size={16} strokeWidth={2} />
-              {isSuggestedPlan ? 'Delete workout program' : 'Delete workout plan'}
+              <span className="sm:hidden">Delete</span>
+              <span className="hidden sm:inline">Delete Workout Plan</span>
             </Button>
           </div>
 
@@ -257,13 +282,8 @@ export function WorkoutsScreen() {
                     <li key={item.id} className="first:pt-0 last:pb-0">
                       {isSuggestedPlan ? (
                         <div className="py-3">
-                          <p className="m-0 text-body-sm font-semibold text-koshur-silk sm:text-body">
-                            {item.exercise}
-                          </p>
-                          <p className="m-0 mt-0.5 text-caption text-koshur-muted">
-                            {item.sets} {item.sets === 1 ? 'set' : 'sets'} × {item.reps}
-                            {item.notes ? ` · ${item.notes}` : ''}
-                          </p>
+                          <p className="m-0 text-body font-semibold text-koshur-silk">{item.exercise}</p>
+                          <ExerciseStats sets={item.sets} reps={item.reps} notes={item.notes} />
                         </div>
                       ) : (
                         <Link
@@ -271,13 +291,8 @@ export function WorkoutsScreen() {
                           className={`flex min-h-11 items-start justify-between gap-3 rounded-xl py-3 ${FOCUS_RING}`}
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="m-0 text-body-sm font-semibold text-koshur-silk sm:text-body">
-                              {item.exercise}
-                            </p>
-                            <p className="m-0 mt-0.5 text-caption text-koshur-muted">
-                              {item.sets} {item.sets === 1 ? 'set' : 'sets'} × {item.reps}
-                              {item.notes ? ` · ${item.notes}` : ''}
-                            </p>
+                            <p className="m-0 text-body font-semibold text-koshur-silk">{item.exercise}</p>
+                            <ExerciseStats sets={item.sets} reps={item.reps} notes={item.notes} />
                           </div>
                           <span className="sr-only">, edit or remove</span>
                           <ChevronRight
@@ -353,8 +368,14 @@ export function WorkoutsScreen() {
                           className="flex items-start justify-between gap-3 py-2 first:pt-1 last:pb-0"
                         >
                           <span className="min-w-0 flex-1 text-koshur-silk text-balance!">{ex.exercise}</span>
-                          <span className="shrink-0 text-koshur-muted">
-                            {ex.sets} × {ex.reps}
+                          <span className="shrink-0 text-caption">
+                            <span className="font-semibold text-deficit-ring">
+                              {ex.sets} {ex.sets === 1 ? 'set' : 'sets'}
+                            </span>
+                            <span className="text-koshur-muted"> × </span>
+                            <span className="font-semibold text-macro-protein">
+                              {formatRepsLabel(ex.reps)}
+                            </span>
                           </span>
                         </li>
                       ))}

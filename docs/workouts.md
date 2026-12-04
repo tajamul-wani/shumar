@@ -10,15 +10,16 @@ Shumār suggests a weekly split based on your goal and age:
 - **Gain or recomp**: a 4-day upper and lower split hitting each muscle group twice a week.
 - **Maintain (or adults 65+)**: a 3-day balanced strength and functional balance plan alongside regular walking or cardio.
 
-Tap **Use suggested plan** to add those exercises to your plan. Once added, the suggestion stays hidden while the program is active. To clear it and return to suggestions, tap **Delete workout program** and confirm.
+Tap **Use suggested plan** to add those exercises to your plan. Once added, the suggestion stays hidden while the program is active. To clear it and return to suggestions, tap **Delete Workout Plan** and confirm.
 
 ## Add exercises yourself
 
-1. Open **Workouts** and tap **Add or import workout** (or **Add workout** if you already have a custom plan).
-2. Enter **Day** (such as `Monday` or `Wednesday`), **Exercise**, **Sets**, **Reps**, and optional **Notes**.
-3. Tap **Add exercise** to save and return to your plan.
+1. Open **Workouts** and tap **Add or import workout** (or **Add workout** in the header).
+2. Choose **Day** (such as `Monday` or `Wednesday`).
+3. Fill in **Exercise name**, **Sets**, **Reps**, and optional **Notes** across the 5 default rows, or tap **Add another exercise** for more rows.
+4. Tap **Save workout** to save the whole day's plan and return to **Workouts**.
 
-To change or remove an exercise in a custom or imported plan, tap the exercise row on **Workouts** to open it, or tap **Delete workout plan** to clear the whole plan.
+To change or remove an exercise in a custom or imported plan, tap the exercise row on **Workouts** to open it, or tap **Delete Workout Plan** to clear the whole plan.
 
 ## Import a PDF or image
 

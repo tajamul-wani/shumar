@@ -236,6 +236,50 @@ describe('workout suggestions and limits', () => {
     ])
   })
 
+  it('parses arbitrary column orders, extra metadata columns, and flexible sets/reps tokens', () => {
+    const raw = [
+      'Monday Upper Body',
+      'Sets\tReps\tNotes\tExercise',
+      '4\t8-10\t60 kg\tBarbell Bench Press',
+      '',
+      '# | Movement | Muscle | Sets | Reps | Rest',
+      '1 | Incline Dumbbell Press | Chest | 3 | 10-12 | 90s',
+      '2 | Lat Pulldown | Back | 3 | AMRAP | Controlled',
+      '3 | Barbell Row | Back | 4*8',
+    ].join('\n')
+
+    expect(parseWorkoutText(raw)).toEqual([
+      {
+        dayLabel: 'Monday - Upper Body',
+        exercise: 'Barbell Bench Press',
+        sets: '4',
+        reps: '8-10',
+        notes: '60 kg',
+      },
+      {
+        dayLabel: 'Monday - Upper Body',
+        exercise: 'Incline Dumbbell Press',
+        sets: '3',
+        reps: '10-12',
+        notes: '90s',
+      },
+      {
+        dayLabel: 'Monday - Upper Body',
+        exercise: 'Lat Pulldown',
+        sets: '3',
+        reps: 'AMRAP',
+        notes: 'Controlled',
+      },
+      {
+        dayLabel: 'Monday - Upper Body',
+        exercise: 'Barbell Row',
+        sets: '4',
+        reps: '8',
+        notes: 'Back',
+      },
+    ])
+  })
+
   it('returns balanced plan when profile is null', () => {
     const plan = suggestWorkoutPlan(null)
     expect(plan.id).toBe('balanced-full-body')
